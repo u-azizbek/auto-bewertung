@@ -1,0 +1,35 @@
+# Dev overrides (loaded automatically by `docker compose up`): hot reload + exposed ports.
+
+services:
+  postgres:
+    ports: ["${POSTGRES_HOST_PORT:-5433}:5432"]  # 5433 avoids clashing with a local Postgres
+
+  redis:
+    ports: ["${REDIS_HOST_PORT:-6379}:6379"]
+
+  migrate:
+    build: { target: dev }
+    volumes: ["./backend:/app"]
+
+  api:
+    build: { target: dev }
+    volumes: ["./backend:/app"]
+    ports: ["${API_HOST_PORT:-8001}:8000"]
+
+  worker:
+    build: { target: dev }
+    volumes: ["./backend:/app"]
+    # Restart the worker on code changes.
+    command: ["watchfiles", "--filter", "python", "celery -A app.workers.celery_app worker -Q default,llm --loglevel=INFO --concurrency=2", "/app/app"]
+
+  beat:
+    build: { target: dev }
+    volumes: ["./backend:/app"]
+
+  web:
+    build: { target: dev }
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      WATCHPACK_POLLING: "true"
+    volumes: ["./frontend:/app", "/app/node_modules", "/app/.next"]
+    ports: ["${WEB_HOST_PORT:-3000}:3000"]
