@@ -7,7 +7,7 @@ import type { IconName } from "./icons";
 
 const STATUS: Record<ReviewStatus, { label: string; tone: BadgeTone; icon: IconName }> = {
   processing: { label: "AI drafting", tone: "info", icon: "sparkle" },
-  drafted: { label: "Draft ready", tone: "signal", icon: "sparkle" },
+  drafted: { label: "Draft ready", tone: "action", icon: "sparkle" },
   needs_manual: { label: "Needs a person", tone: "warning", icon: "user" },
   published: { label: "Replied", tone: "good", icon: "check" },
   skipped: { label: "No reply", tone: "neutral", icon: "skip" },

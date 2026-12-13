@@ -69,9 +69,9 @@ export function SignupForm() {
   }
 
   return (
-    <div className="glass w-full rounded-[32px] bg-deep/70 p-7 sm:p-10">
+    <div className="glass w-full rounded-[32px] bg-surface p-7 sm:p-10">
       <h1 className="text-[32px] leading-[1.1] font-light tracking-tight">Create your account</h1>
-      <p className="mt-2 mb-8 text-white/60">You&apos;ll be the owner of your new organization.</p>
+      <p className="mt-2 mb-8 text-ink/60">You&apos;ll be the owner of your new organization.</p>
 
       <GoogleSignIn next={next} />
 
@@ -102,9 +102,9 @@ export function SignupForm() {
         <SubmitButton busy={busy} label="Create account" busyLabel="Creating your account…" />
       </form>
 
-      <p className="mt-8 border-t border-white/8 pt-6 text-[15px] leading-relaxed text-white/55">
+      <p className="mt-8 border-t border-ink/8 pt-6 text-[15px] leading-relaxed text-ink/55">
         Already have an account?{" "}
-        <Link href={loginHref} className="font-medium text-sky underline-offset-4 hover:underline">
+        <Link href={loginHref} className="font-medium text-brand underline-offset-4 hover:underline">
           Log in
         </Link>
       </p>

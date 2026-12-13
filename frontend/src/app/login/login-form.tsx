@@ -67,9 +67,9 @@ export function LoginForm() {
   const signupHref = next === "/dashboard" ? "/signup" : `/signup?${new URLSearchParams({ next })}`;
 
   return (
-    <div className="glass w-full rounded-[32px] bg-deep/70 p-7 sm:p-10">
+    <div className="glass w-full rounded-[32px] bg-surface p-7 sm:p-10">
       <h1 className="text-[32px] leading-[1.1] font-light tracking-tight">Log in</h1>
-      <p className="mt-2 mb-8 text-white/60">Welcome back to your review inbox.</p>
+      <p className="mt-2 mb-8 text-ink/60">Welcome back to your review inbox.</p>
 
       <GoogleSignIn next={next} />
 
@@ -87,9 +87,9 @@ export function LoginForm() {
         <SubmitButton busy={busy} label="Log in" busyLabel="Logging in…" />
       </form>
 
-      <p className="mt-8 border-t border-white/8 pt-6 text-[15px] leading-relaxed text-white/55">
+      <p className="mt-8 border-t border-ink/8 pt-6 text-[15px] leading-relaxed text-ink/55">
         New to auto-bewertung?{" "}
-        <Link href={signupHref} className="font-medium text-sky underline-offset-4 hover:underline">
+        <Link href={signupHref} className="font-medium text-brand underline-offset-4 hover:underline">
           Create an account
         </Link>
         . Forgot your password? Ask the owner of your organization to reset it.

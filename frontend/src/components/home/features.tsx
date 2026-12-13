@@ -40,7 +40,7 @@ export function Features() {
           <SentimentScale />
         </Card>
       </div>
-      <p className="mt-4 text-right text-[13px] text-white/40">Cards show example data</p>
+      <p className="mt-4 text-right text-[13px] text-ink/40">Cards show example data</p>
     </section>
   );
 }
@@ -59,12 +59,12 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <article className={`glass flex flex-col gap-7 rounded-3xl bg-deep/60 p-7 sm:p-8 ${className}`}>
+    <article className={`glass flex flex-col gap-7 rounded-3xl bg-surface p-7 sm:p-8 ${className}`}>
       <div className="flex gap-4">
         <IconTile name={icon} />
         <div>
           <h3 className="text-lg font-medium">{title}</h3>
-          <p className="mt-1.5 leading-relaxed text-white/60">{body}</p>
+          <p className="mt-1.5 leading-relaxed text-ink/60">{body}</p>
         </div>
       </div>
       <div className="mt-auto">{children}</div>
@@ -86,19 +86,19 @@ function LocationBars() {
       {LOCATIONS.map((l) => (
         <li
           key={l.name}
-          className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl bg-white/[0.03] px-4 py-3 text-[15px]"
+          className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl bg-ink/[0.03] px-4 py-3 text-[15px]"
         >
           <span className="flex items-center gap-2 truncate">
-            <Icon name="pin" className="size-4 shrink-0 text-sky" />
+            <Icon name="pin" className="size-4 shrink-0 text-brand" />
             {l.name}
           </span>
-          <span className="h-2 rounded-full bg-white/8">
+          <span className="h-2 rounded-full bg-ink/8">
             <span
-              className="block h-full rounded-full bg-linear-to-r from-sky/50 to-sky shadow-[0_0_16px_rgba(143,211,255,0.6)]"
+              className="block h-full rounded-full bg-linear-to-r from-brand/50 to-brand shadow-[0_0_16px_rgba(37,99,235,0.24)]"
               style={{ width: `${(l.waiting / max) * 100}%` }}
             />
           </span>
-          <span className="text-white/60">{l.waiting} waiting</span>
+          <span className="text-ink/60">{l.waiting} waiting</span>
         </li>
       ))}
     </ul>
@@ -118,19 +118,19 @@ function Personas() {
         <li
           key={p.name}
           className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${
-            i === 0 ? "border-sky/40 bg-sky/[0.08]" : "border-white/8 bg-white/[0.02]"
+            i === 0 ? "border-brand/40 bg-brand/[0.08]" : "border-ink/8 bg-ink/[0.02]"
           }`}
         >
           <span
             className={`grid size-4 shrink-0 place-items-center rounded-full border ${
-              i === 0 ? "border-sky" : "border-white/25"
+              i === 0 ? "border-brand" : "border-ink/25"
             }`}
           >
-            {i === 0 && <span className="size-2 rounded-full bg-sky" />}
+            {i === 0 && <span className="size-2 rounded-full bg-brand" />}
           </span>
           <span className="min-w-0">
             <span className="block text-[15px] font-medium">{p.name}</span>
-            <span className="block text-[13px] text-white/55">{p.tone}</span>
+            <span className="block text-[13px] text-ink/55">{p.tone}</span>
           </span>
         </li>
       ))}
@@ -141,12 +141,12 @@ function Personas() {
 function LanguagePair() {
   return (
     <div className="space-y-2.5 text-[15px]">
-      <div className="mr-8 rounded-2xl rounded-bl-md bg-white/[0.06] px-4 py-3">
-        <span className="text-[13px] text-white/50">Review · German</span>
+      <div className="mr-8 rounded-2xl rounded-bl-md bg-ink/[0.06] px-4 py-3">
+        <span className="text-[13px] text-ink/50">Review · German</span>
         <p className="mt-1">Leckere Brötchen, aber samstags eine lange Schlange.</p>
       </div>
-      <div className="ml-8 rounded-2xl rounded-br-md border border-sky/25 bg-sky/[0.08] px-4 py-3">
-        <span className="flex items-center gap-1.5 text-[13px] text-sky">
+      <div className="ml-8 rounded-2xl rounded-br-md border border-brand/25 bg-brand/[0.08] px-4 py-3">
+        <span className="flex items-center gap-1.5 text-[13px] text-brand">
           <Icon name="sparkle" className="size-3.5" />
           Reply · German
         </span>
@@ -162,15 +162,15 @@ function SentimentScale() {
   return (
     <div className="grid gap-6 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] sm:items-end">
       <div>
-        <div className="flex justify-between text-[13px] text-white/50">
+        <div className="flex justify-between text-[13px] text-ink/50">
           <span>Negative</span>
           <span>Positive</span>
         </div>
-        <div className="relative mt-2 h-3 rounded-full bg-linear-to-r from-signal via-white/30 to-sky">
-          <span className="absolute top-1/2 left-[80%] size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-deep bg-white shadow-[0_0_20px_rgba(143,211,255,0.9)]" />
+        <div className="relative mt-2 h-3 rounded-full bg-linear-to-r from-[#93c5fd] via-brand/60 to-brand">
+          <span className="absolute top-1/2 left-[80%] size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-brand bg-white shadow-[0_2px_8px_rgba(37,99,235,0.35)]" />
         </div>
-        <p className="mt-3 text-[15px] text-white/70">
-          Lena S., Berlin: <span className="text-sky">+0.6, mostly positive</span>
+        <p className="mt-3 text-[15px] text-ink/70">
+          Lena S., Berlin: <span className="text-brand">+0.6, mostly positive</span>
         </p>
       </div>
       <ul className="flex flex-wrap gap-2 text-[13px]">
@@ -178,7 +178,7 @@ function SentimentScale() {
           <li
             key={t}
             className={`rounded-full border px-3 py-1 ${
-              i < 2 ? "border-sky/40 bg-sky/10 text-sky" : "border-white/10 text-white/60"
+              i < 2 ? "border-brand/40 bg-brand/10 text-brand" : "border-ink/10 text-ink/60"
             }`}
           >
             {t}

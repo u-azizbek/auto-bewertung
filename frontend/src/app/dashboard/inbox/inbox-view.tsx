@@ -161,7 +161,7 @@ export function InboxView() {
         />
       </Panel>
 
-      <p className="text-sm text-white/45" aria-live="polite">
+      <p className="text-sm text-ink/45" aria-live="polite">
         {filtered.length} {filtered.length === 1 ? "review" : "reviews"}
       </p>
 
