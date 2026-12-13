@@ -38,7 +38,9 @@ def main() -> None:
             print(f"{DEMO_EMAIL} already exists (reset with: make user email={DEMO_EMAIL})")
         else:
             password = secrets.token_urlsafe(12)
-            user = User(email=DEMO_EMAIL, full_name="Demo Owner", password_hash=hash_password(password))
+            user = User(
+                email=DEMO_EMAIL, full_name="Demo Owner", password_hash=hash_password(password)
+            )
             db.add(user)
             db.flush()
             db.add(Membership(user_id=user.id, organization_id=org.id, role=Role.owner))

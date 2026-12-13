@@ -191,7 +191,8 @@ scrubbing vs. context loss. Reversible placeholders largely remove the second.
 
 ## 8. Roadmap (what the scaffold does *not* do yet)
 
-- [ ] Auth (sessions or JWT) and enforcing RBAC on approve/publish
+- [x] Auth (signed session cookie), per-organization data scoping, RBAC on approve/publish
+- [ ] Login rate limiting; an in-app user and role admin (today: `make user`)
 - [ ] Google OAuth connect flow and Pub/Sub push endpoint
 - [ ] Auto-publish policy engine (§7)
 - [ ] Analytics dashboard (sentiment and topic trends per location)
