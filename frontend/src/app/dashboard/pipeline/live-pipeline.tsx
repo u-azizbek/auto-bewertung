@@ -22,7 +22,7 @@ const FILTERS: { label: string; value?: ReviewStatus }[] = [
   { label: "Published", value: "published" },
 ];
 
-export function ReviewInbox() {
+export function LivePipeline() {
   const router = useRouter();
   const [filter, setFilter] = useState<ReviewStatus | undefined>();
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -87,14 +87,14 @@ export function ReviewInbox() {
             key={f.label}
             onClick={() => setFilter(f.value)}
             className={`rounded-full px-3 py-1 text-sm border ${
-              filter === f.value ? "bg-foreground text-background" : "border-neutral-300"
+              filter === f.value ? "bg-sky text-deep" : "border-white/15"
             }`}
           >
             {f.label}
           </button>
         ))}
       </div>
-      {error && <p className="text-red-600 text-sm">API error: {error}</p>}
+      {error && <p className="text-red-300 text-sm">API error: {error}</p>}
       <ul className="space-y-4">
         {reviews.map((r) => (
           // Keyed by draft so the editor resets when a new draft arrives.
@@ -106,7 +106,7 @@ export function ReviewInbox() {
           />
         ))}
         {reviews.length === 0 && !error && (
-          <p className="text-neutral-500 text-sm">No reviews yet.</p>
+          <p className="text-white/50 text-sm">No reviews yet.</p>
         )}
       </ul>
     </div>
@@ -128,33 +128,33 @@ function ReviewCard({
   const [approveError, setApproveError] = useState<string | null>(null);
 
   return (
-    <li className="rounded-lg border border-neutral-200 p-4 space-y-3">
+    <li className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
       <div className="flex items-center justify-between text-sm">
         <span className="font-medium">
           {"★".repeat(review.star_rating)}
           {"☆".repeat(5 - review.star_rating)} · {review.reviewer_display_name ?? "Anonymous"}
         </span>
-        <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
+        <span className="rounded bg-white/10 px-2 py-0.5 text-xs text-white/70">
           {review.status}
           {review.route_reason ? ` · ${review.route_reason}` : ""}
         </span>
       </div>
       <p>{review.comment}</p>
       {review.topics.length > 0 && (
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-white/50">
           sentiment {review.sentiment?.toFixed(2)} · {review.topics.join(", ")}
         </p>
       )}
       {draft && (
         <div className="space-y-2">
           <textarea
-            className="w-full rounded border border-neutral-300 p-2 text-sm text-black"
+            className="w-full rounded border border-white/15 p-2 text-sm bg-white/5 text-white"
             rows={4}
             value={text}
             onChange={(e) => setText(e.target.value)}
             disabled={draft.status !== "pending" || !canPublish}
           />
-          <div className="flex items-center justify-between text-xs text-neutral-500">
+          <div className="flex items-center justify-between text-xs text-white/50">
             <span>
               {draft.model} · {draft.latency_ms} ms · confidence {draft.confidence?.toFixed(2)}
               {draft.guardrail_flags.length > 0 && ` · flags: ${draft.guardrail_flags.join(", ")}`}
@@ -188,7 +188,7 @@ function ReviewCard({
             )}
           </div>
           {approveError && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-red-300">
               {approveError}
             </p>
           )}
@@ -206,7 +206,7 @@ function TestReviewForm({ locations, onCreated }: { locations: Location[]; onCre
 
   return (
     <form
-      className="flex flex-wrap gap-2 items-end rounded-lg border border-dashed border-neutral-300 p-4"
+      className="flex flex-wrap gap-2 items-end rounded-2xl border border-dashed border-white/15 p-4"
       onSubmit={async (e) => {
         e.preventDefault();
         await api.createManualReview({
@@ -221,7 +221,7 @@ function TestReviewForm({ locations, onCreated }: { locations: Location[]; onCre
       <label className="flex-1 min-w-64 text-sm">
         Test review ({locations[0].name})
         <input
-          className="mt-1 w-full rounded border border-neutral-300 p-2 text-black"
+          className="mt-1 w-full rounded border border-white/15 p-2 bg-white/5 text-white"
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           placeholder="Die Brötchen waren super, aber die Schlange war lang…"
@@ -229,7 +229,7 @@ function TestReviewForm({ locations, onCreated }: { locations: Location[]; onCre
         />
       </label>
       <select
-        className="rounded border border-neutral-300 p-2 text-black"
+        className="rounded border border-white/15 p-2 bg-white/5 text-white"
         value={stars}
         onChange={(e) => setStars(Number(e.target.value))}
       >
