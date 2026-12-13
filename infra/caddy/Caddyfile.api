@@ -1,0 +1,14 @@
+# API-only proxy, for when the website is hosted elsewhere (e.g. Vercel).
+{$DOMAIN} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /health {
+		reverse_proxy api:8000
+	}
+	handle {
+		respond "Not found" 404
+	}
+}

@@ -1,5 +1,5 @@
 import { Icon, Stars } from "./icons";
-import { LoginLink } from "./login-link";
+import { SignupLink } from "./login-link";
 
 const POINTS = [
   "Replies in the reviewer's language",
@@ -27,7 +27,7 @@ export function Hero() {
           publishes it with one click.
         </p>
         <div className="mt-9 flex flex-wrap items-center gap-3">
-          <LoginLink size="lg" />
+          <SignupLink size="lg" />
           <a
             href="#how-it-works"
             className="glass inline-flex h-13 items-center gap-2 rounded-full px-7 font-medium text-white/90 transition hover:bg-white/8"

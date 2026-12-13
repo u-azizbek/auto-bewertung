@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     env: Literal["dev", "staging", "prod"] = "dev"
     log_level: str = "INFO"
     cors_origins: list[str] = ["http://localhost:3000"]
+    # Public address of the website. The browser reaches the API through it (/api/*), so
+    # Google sign-in returns there and the session cookie belongs to the website.
+    app_url: str = "http://localhost:3000"
 
     # Infrastructure
     database_url: str = "postgresql+psycopg://bewertung:bewertung@postgres:5432/bewertung"
@@ -39,6 +42,14 @@ class Settings(BaseSettings):
     # Pipeline policy
     auto_publish_enabled: bool = False  # rollout phase 1: every draft is human-approved
     auto_publish_min_rating: int = 5
+
+    @property
+    def google_login_enabled(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret)
+
+    @property
+    def google_login_redirect_uri(self) -> str:
+        return f"{self.app_url.rstrip('/')}/api/v1/auth/google/callback"
 
     @property
     def cookie_secure(self) -> bool:

@@ -59,9 +59,10 @@ def verify_password(password: str, stored: str | None) -> bool:
     return stored is not None and hmac.compare_digest(candidate, _unb64(digest))
 
 
-def _sign(payload: str) -> str:
+def _sign(payload: str, purpose: str = "session") -> str:
     key = get_settings().secret_key.encode()
-    return _b64(hmac.new(key, b"session:" + payload.encode(), hashlib.sha256).digest())
+    message = purpose.encode() + b":" + payload.encode()
+    return _b64(hmac.new(key, message, hashlib.sha256).digest())
 
 
 def password_fingerprint(password_hash: str | None) -> str:
@@ -89,4 +90,25 @@ def read_session_token(token: str) -> tuple[uuid.UUID, str] | None:
             return None
         return uuid.UUID(data["sub"]), str(data["pwf"])
     except (ValueError, KeyError, TypeError):
+        return None
+
+
+def sign_data(purpose: str, data: dict, ttl_seconds: int) -> str:
+    """A short-lived signed token for `purpose` (e.g. the Google sign-in state cookie)."""
+    body = {**data, "exp": int(time.time()) + ttl_seconds}
+    payload = _b64(json.dumps(body, separators=(",", ":")).encode())
+    return f"{payload}.{_sign(payload, purpose)}"
+
+
+def read_signed(purpose: str, token: str) -> dict | None:
+    """The data of a valid, unexpired token signed for the same purpose, else None."""
+    payload, _, signature = token.partition(".")
+    if not signature or not hmac.compare_digest(signature, _sign(payload, purpose)):
+        return None
+    try:
+        data = json.loads(_unb64(payload))
+        if int(data.pop("exp")) < time.time():
+            return None
+        return data
+    except (ValueError, KeyError, TypeError, AttributeError):
         return None
