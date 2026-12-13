@@ -34,8 +34,32 @@ export interface Review {
   drafts: Draft[];
 }
 
+export type Role = "owner" | "manager" | "agent" | "viewer";
+
+// Mirrors CAN_PUBLISH / CAN_EDIT in backend/app/api/deps.py. The API enforces them; the UI
+// only uses them to hide actions a user isn't allowed to take.
+export const CAN_PUBLISH: Role[] = ["owner", "manager"];
+export const CAN_EDIT: Role[] = ["owner", "manager", "agent"];
+
+export interface Me {
+  id: string;
+  email: string;
+  full_name: string | null;
+  organizations: { id: string; name: string; role: Role }[];
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 export interface Location {
   id: string;
+  organization_id: string;
   name: string;
 }
 
@@ -44,11 +68,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
-  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  if (!res.ok) throw new ApiError(res.status, `${res.status} ${await res.text()}`);
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
 export const api = {
+  login: (email: string, password: string) =>
+    request<Me>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+  logout: () => request<void>("/auth/logout", { method: "POST" }),
+  me: () => request<Me>("/auth/me"),
   reviews: (status?: ReviewStatus) =>
     request<Review[]>(`/reviews${status ? `?status=${status}` : ""}`),
   locations: () => request<Location[]>("/locations"),

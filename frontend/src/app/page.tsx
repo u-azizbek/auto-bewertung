@@ -1,15 +1,25 @@
-import { ReviewInbox } from "./review-inbox";
+import { Backdrop } from "@/components/home/backdrop";
+import { CallToAction } from "@/components/home/call-to-action";
+import { Features } from "@/components/home/features";
+import { Hero } from "@/components/home/hero";
+import { HowItWorks } from "@/components/home/how-it-works";
+import { Safety } from "@/components/home/safety";
+import { SiteFooter } from "@/components/home/site-footer";
+import { SiteHeader } from "@/components/home/site-header";
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-10 space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold">auto-bewertung</h1>
-        <p className="text-sm text-neutral-500">
-          Review inbox — AI drafts wait here for a human to approve.
-        </p>
-      </header>
-      <ReviewInbox />
-    </main>
+    <div data-page="home" className="relative flex-1 overflow-x-clip bg-deep font-display text-white">
+      <Backdrop />
+      <SiteHeader />
+      <main className="relative">
+        <Hero />
+        <HowItWorks />
+        <Features />
+        <Safety />
+        <CallToAction />
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

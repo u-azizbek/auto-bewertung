@@ -23,10 +23,12 @@ Only Docker is required. Python and Node run inside the containers.
 
 ```bash
 make up      # creates .env (with a fresh encryption key) and starts everything
-make seed    # demo organization with two locations
+make seed    # demo organization, two locations and a demo login (password printed once)
 ```
 
-- Dashboard: http://localhost:3000
+- Home page: http://localhost:3000
+- Log in: http://localhost:3000/login
+- Dashboard: http://localhost:3000/dashboard
 - API docs (Swagger): http://localhost:8001/docs
 
 To get real drafts, set `ANTHROPIC_API_KEY` in `.env` and run `docker compose up -d`.
@@ -41,6 +43,7 @@ Host ports are set in `.env` (`API_HOST_PORT`, `WEB_HOST_PORT`, `POSTGRES_HOST_P
 | | |
 |---|---|
 | `make up` / `make down` / `make logs` | Start, stop, and tail the dev stack |
+| `make user email=you@example.com` | Create a login, or reset its password (asks for the password) |
 | `make test` | Backend unit tests (pipeline stages) |
 | `make lint` | ruff + eslint |
 | `make migration m="add foo"` | Autogenerate an Alembic migration |
@@ -80,4 +83,4 @@ docs/                architecture / system design
 
 1. Apply for **Google Business Profile API access** for your GCP project. This takes time,
    and the Maps/Places API cannot reply to reviews (see docs §4.1).
-2. Implement auth and RBAC, the OAuth connect flow, and the Pub/Sub endpoint (docs §8).
+2. Implement the OAuth connect flow, the Pub/Sub endpoint and login rate limiting (docs §8).

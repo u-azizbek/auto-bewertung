@@ -1,8 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { api, type Location, type Review, type ReviewStatus } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  CAN_EDIT,
+  CAN_PUBLISH,
+  type Location,
+  type Me,
+  type Review,
+  type ReviewStatus,
+  type Role,
+} from "@/lib/api";
 
 const FILTERS: { label: string; value?: ReviewStatus }[] = [
   { label: "All" },
@@ -12,10 +23,24 @@ const FILTERS: { label: string; value?: ReviewStatus }[] = [
 ];
 
 export function ReviewInbox() {
+  const router = useRouter();
   const [filter, setFilter] = useState<ReviewStatus | undefined>();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // The user's role for each location, via the location's organization.
+  const roleAt = useMemo(() => {
+    const byOrg = new Map(me?.organizations.map((o) => [o.id, o.role]));
+    return new Map<string, Role | undefined>(
+      locations.map((l) => [l.id, byOrg.get(l.organization_id)]),
+    );
+  }, [me, locations]);
+  const can = (allowed: Role[], locationId: string) => {
+    const role = roleAt.get(locationId);
+    return role !== undefined && allowed.includes(role);
+  };
 
   const [refreshKey, setRefreshKey] = useState(0);
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
@@ -30,7 +55,12 @@ export function ReviewInbox() {
           setReviews(data);
           setError(null);
         },
-        (e) => !cancelled && setError(String(e)),
+        (e) => {
+          if (cancelled) return;
+          // Session expired while the inbox was open: log in again, then come back.
+          if (e instanceof ApiError && e.status === 401) router.replace("/login?next=/dashboard");
+          else setError(String(e));
+        },
       );
     tick();
     const t = setInterval(tick, 3000);
@@ -38,15 +68,19 @@ export function ReviewInbox() {
       cancelled = true;
       clearInterval(t);
     };
-  }, [filter, refreshKey]);
+  }, [filter, refreshKey, router]);
 
   useEffect(() => {
     api.locations().then(setLocations).catch(() => {});
+    api.me().then(setMe).catch(() => {});
   }, []);
 
   return (
     <div className="space-y-6">
-      <TestReviewForm locations={locations} onCreated={refresh} />
+      <TestReviewForm
+        locations={locations.filter((l) => can(CAN_EDIT, l.id))}
+        onCreated={refresh}
+      />
       <div className="flex gap-2">
         {FILTERS.map((f) => (
           <button
@@ -64,7 +98,12 @@ export function ReviewInbox() {
       <ul className="space-y-4">
         {reviews.map((r) => (
           // Keyed by draft so the editor resets when a new draft arrives.
-          <ReviewCard key={`${r.id}:${r.drafts.at(-1)?.id ?? ""}`} review={r} onChange={refresh} />
+          <ReviewCard
+            key={`${r.id}:${r.drafts.at(-1)?.id ?? ""}`}
+            review={r}
+            canPublish={can(CAN_PUBLISH, r.location_id)}
+            onChange={refresh}
+          />
         ))}
         {reviews.length === 0 && !error && (
           <p className="text-neutral-500 text-sm">No reviews yet.</p>
@@ -74,10 +113,19 @@ export function ReviewInbox() {
   );
 }
 
-function ReviewCard({ review, onChange }: { review: Review; onChange: () => void }) {
+function ReviewCard({
+  review,
+  canPublish,
+  onChange,
+}: {
+  review: Review;
+  canPublish: boolean;
+  onChange: () => void;
+}) {
   const draft = review.drafts.at(-1);
   const [text, setText] = useState(draft?.final_text ?? draft?.generated_text ?? "");
   const [busy, setBusy] = useState(false);
+  const [approveError, setApproveError] = useState<string | null>(null);
 
   return (
     <li className="rounded-lg border border-neutral-200 p-4 space-y-3">
@@ -104,27 +152,46 @@ function ReviewCard({ review, onChange }: { review: Review; onChange: () => void
             rows={4}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            disabled={draft.status !== "pending"}
+            disabled={draft.status !== "pending" || !canPublish}
           />
           <div className="flex items-center justify-between text-xs text-neutral-500">
             <span>
               {draft.model} · {draft.latency_ms} ms · confidence {draft.confidence?.toFixed(2)}
               {draft.guardrail_flags.length > 0 && ` · flags: ${draft.guardrail_flags.join(", ")}`}
             </span>
-            {draft.status === "pending" && (
+            {draft.status === "pending" && canPublish && (
               <button
                 disabled={busy}
                 onClick={async () => {
                   setBusy(true);
-                  await api.approve(draft.id, text).finally(() => setBusy(false));
-                  onChange();
+                  setApproveError(null);
+                  try {
+                    await api.approve(draft.id, text);
+                    onChange();
+                  } catch (e) {
+                    setApproveError(
+                      e instanceof ApiError && e.status === 403
+                        ? "Only owners and managers can approve replies."
+                        : "Couldn't approve this reply. Try again.",
+                    );
+                  } finally {
+                    setBusy(false);
+                  }
                 }}
                 className="rounded bg-foreground px-3 py-1 text-background disabled:opacity-50"
               >
                 Approve & publish
               </button>
             )}
+            {draft.status === "pending" && !canPublish && (
+              <span>Waiting for an owner or manager to approve</span>
+            )}
           </div>
+          {approveError && (
+            <p role="alert" className="text-sm text-red-600">
+              {approveError}
+            </p>
+          )}
         </div>
       )}
     </li>
