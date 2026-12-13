@@ -84,12 +84,12 @@ export function Stars({ value, className = "size-4" }: { value: number; classNam
         const fill = Math.max(0, Math.min(1, value - i));
         return (
           <span key={i} className={`relative ${className}`}>
-            <svg aria-hidden viewBox="0 0 24 24" className="absolute inset-0 size-full fill-white/15">
+            <svg aria-hidden viewBox="0 0 24 24" className="absolute inset-0 size-full fill-ink/15">
               <path d={STAR} />
             </svg>
             {fill > 0 && (
               <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${fill * 100}%` }}>
-                <svg aria-hidden viewBox="0 0 24 24" className={`fill-amber-300 ${className}`}>
+                <svg aria-hidden viewBox="0 0 24 24" className={`fill-warning ${className}`}>
                   <path d={STAR} />
                 </svg>
               </span>

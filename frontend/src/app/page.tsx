@@ -9,7 +9,7 @@ import { SiteHeader } from "@/components/home/site-header";
 
 export default function HomePage() {
   return (
-    <div data-page="home" className="relative flex-1 overflow-x-clip bg-deep font-display text-white">
+    <div data-page="home" className="relative flex-1 overflow-x-clip bg-ground font-display text-ink">
       <Backdrop />
       <SiteHeader />
       <main className="relative">

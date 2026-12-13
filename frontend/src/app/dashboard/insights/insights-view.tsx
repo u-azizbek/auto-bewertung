@@ -96,7 +96,7 @@ export function InsightsView() {
         />
         <div className="dash-scroll mt-5 overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="text-left text-[13px] text-white/45">
+            <thead className="text-left text-[13px] text-ink/45">
               <tr>
                 <th scope="col" className="pb-3 font-medium">Topic</th>
                 <th scope="col" className="pb-3 text-right font-medium">Mentions</th>
@@ -111,9 +111,9 @@ export function InsightsView() {
               {topics.map((t) => {
                 const v = verdict(t.positiveShare);
                 return (
-                  <tr key={t.topic} className="border-t border-white/5">
+                  <tr key={t.topic} className="border-t border-ink/5">
                     <td className="py-3 font-medium">{t.topic}</td>
-                    <td className="py-3 text-right text-white/75">{t.mentions}</td>
+                    <td className="py-3 text-right text-ink/75">{t.mentions}</td>
                     <td className="py-3 pl-6">
                       <div className="flex h-2 gap-0.5" role="img" aria-label={`${t.positive} positive, ${t.neutral} neutral, ${t.negative} negative`}>
                         {(["positive", "neutral", "negative"] as const).map((k) =>
@@ -125,7 +125,7 @@ export function InsightsView() {
                     </td>
                     <td className="py-3 text-right font-medium">{t.positiveShare.toFixed(0)}%</td>
                     <td className="py-3 text-right">
-                      <span className={cx("inline-flex items-center gap-1", Math.abs(t.trend) < 1 ? "text-white/45" : t.trend > 0 ? "text-emerald-300" : "text-red-300")}>
+                      <span className={cx("inline-flex items-center gap-1", Math.abs(t.trend) < 1 ? "text-ink/45" : t.trend > 0 ? "text-success" : "text-error")}>
                         {Math.abs(t.trend) >= 1 && <Icon name={t.trend > 0 ? "trendUp" : "trendDown"} className="size-3.5" />}
                         {Math.abs(t.trend) < 1 ? "Steady" : `${t.trend > 0 ? "+" : "−"}${Math.abs(t.trend).toFixed(0)} pts`}
                       </span>
@@ -142,7 +142,7 @@ export function InsightsView() {
             </tbody>
           </table>
         </div>
-        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-white/50">
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink/50">
           {(["positive", "neutral", "negative"] as const).map((k) => (
             <span key={k} className="flex items-center gap-1.5 capitalize">
               <span className="size-2.5 rounded-[3px]" style={{ background: SENTIMENT_COLOR[k] }} />
@@ -175,14 +175,14 @@ export function InsightsView() {
               <li key={l.code}>
                 <div className="flex items-baseline justify-between text-sm">
                   <span className="font-medium">{l.label}</span>
-                  <span className="text-white/50 tabular-nums">
+                  <span className="text-ink/50 tabular-nums">
                     {l.count} reviews · {l.rating.toFixed(2)} ★
                   </span>
                 </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-sky/12">
-                  <div className="h-full rounded-full bg-sky" style={{ width: `${l.share}%` }} />
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-brand/12">
+                  <div className="h-full rounded-full bg-brand" style={{ width: `${l.share}%` }} />
                 </div>
-                <p className="mt-1 text-[12px] text-white/40">{l.share.toFixed(0)}% of reviews</p>
+                <p className="mt-1 text-[12px] text-ink/40">{l.share.toFixed(0)}% of reviews</p>
               </li>
             ))}
           </ul>
@@ -232,14 +232,14 @@ function PhrasePanel({
         </Button>
       }
     >
-      <div className={cx("mb-4 flex items-center gap-2 text-sm", negative ? "text-red-200" : "text-sky")}>
+      <div className={cx("mb-4 flex items-center gap-2 text-sm", negative ? "text-error" : "text-brand")}>
         <Icon name={icon} className="size-4" />
         Top {rows.length} phrases
       </div>
       {rows.length ? (
         <BarList rows={rows.map((r) => ({ key: r.phrase, label: r.phrase, value: r.count }))} color={color} />
       ) : (
-        <p className="py-8 text-center text-sm text-white/45">Nothing to show for this period.</p>
+        <p className="py-8 text-center text-sm text-ink/45">Nothing to show for this period.</p>
       )}
     </ChartCard>
   );

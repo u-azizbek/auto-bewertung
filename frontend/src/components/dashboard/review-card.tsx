@@ -37,7 +37,7 @@ export function ReviewCard({
       className={cx(
         "grid scroll-mt-28 overflow-hidden",
         !stacked && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]",
-        highlighted && "ring-2 ring-sky/60",
+        highlighted && "ring-2 ring-brand/60",
       )}
     >
       <div className="p-5 sm:p-6">
@@ -46,12 +46,12 @@ export function ReviewCard({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="font-medium">{review.author}</span>
-              <span title={`${formatDate(review.createdAt, true)}, ${formatTime(review.createdAt)}`} className="flex items-center gap-1 text-[13px] text-white/45">
+              <span title={`${formatDate(review.createdAt, true)}, ${formatTime(review.createdAt)}`} className="flex items-center gap-1 text-[13px] text-ink/45">
                 <Icon name="clock" className="size-3.5" />
                 {relativeTime(review.createdAt)}
               </span>
             </div>
-            <p className="flex items-center gap-1 text-[13px] text-white/45">
+            <p className="flex items-center gap-1 text-[13px] text-ink/45">
               <Icon name="pin" className="size-3.5" />
               {locationName(locations, review.locationId)}
               <span aria-hidden>·</span>
@@ -62,18 +62,18 @@ export function ReviewCard({
         <div className="mt-4">
           <Stars value={review.rating} />
         </div>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-white/85">{review.text}</p>
+        <p className="mt-2.5 text-[15px] leading-relaxed text-ink/85">{review.text}</p>
         <div className="mt-4 flex flex-wrap gap-1.5">
           <StatusBadge status={review.status} />
           <SentimentBadge sentiment={review.sentiment} />
           {review.topics.map((t) => (
-            <span key={t} className="rounded-full border border-white/10 px-2.5 py-0.5 text-[13px] text-white/55">
+            <span key={t} className="rounded-full border border-ink/10 px-2.5 py-0.5 text-[13px] text-ink/55">
               {t}
             </span>
           ))}
         </div>
       </div>
-      <div className={cx("border-t border-white/6 bg-black/10 p-5 sm:p-6", !stacked && "lg:border-t-0 lg:border-l")}>
+      <div className={cx("border-t border-ink/6 bg-subtle/70 p-5 sm:p-6", !stacked && "lg:border-t-0 lg:border-l")}>
         <ReplyPane review={review} />
       </div>
     </Panel>
@@ -85,11 +85,11 @@ function ReplyPane({ review }: { review: DemoReview }) {
     case "processing":
       return (
         <div className="flex h-full min-h-40 flex-col items-center justify-center gap-3 text-center">
-          <span className="relative grid size-11 place-items-center rounded-2xl bg-sky/12 text-sky">
+          <span className="relative grid size-11 place-items-center rounded-2xl bg-brand/12 text-brand">
             <Icon name="sparkle" className="size-5 motion-safe:animate-pulse" />
           </span>
           <p className="font-medium">AI is drafting a reply…</p>
-          <p className="max-w-xs text-sm text-white/45">Usually ready within a minute. You&apos;ll see it here.</p>
+          <p className="max-w-xs text-sm text-ink/45">Usually ready within a minute. You&apos;ll see it here.</p>
         </div>
       );
     case "drafted":
@@ -100,7 +100,7 @@ function ReplyPane({ review }: { review: DemoReview }) {
       return <PublishedReply review={review} />;
     case "skipped":
       return (
-        <div className="flex h-full min-h-32 flex-col items-center justify-center gap-2 text-center text-sm text-white/45">
+        <div className="flex h-full min-h-32 flex-col items-center justify-center gap-2 text-center text-sm text-ink/45">
           <Icon name="skip" className="size-5" />
           No reply was posted for this review.
         </div>
@@ -110,16 +110,16 @@ function ReplyPane({ review }: { review: DemoReview }) {
 
 function ReplyTextarea({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
-    <div className="well rounded-2xl focus-within:border-sky/50 focus-within:ring-4 focus-within:ring-sky/12">
+    <div className="well rounded-2xl focus-within:border-brand/50 focus-within:ring-4 focus-within:ring-brand/12">
       <textarea
         aria-label="Reply text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         rows={6}
-        className="block w-full resize-y rounded-2xl bg-transparent px-4 py-3 text-[15px] leading-relaxed text-white outline-none placeholder:text-white/30"
+        className="block w-full resize-y rounded-2xl bg-transparent px-4 py-3 text-[15px] leading-relaxed text-ink outline-none placeholder:text-ink/30"
       />
-      <div className="flex items-center justify-between border-t border-white/6 px-4 py-2 text-[12px] text-white/40">
+      <div className="flex items-center justify-between border-t border-ink/6 px-4 py-2 text-[12px] text-ink/40">
         <span>{wordCount(value)} words</span>
         <span>{value.length} / 4096</span>
       </div>
@@ -143,10 +143,10 @@ function DraftEditor({ review }: { review: DemoReview }) {
   return (
     <div className="flex h-full flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-sm font-medium text-sky">
+        <span className="flex items-center gap-1.5 text-sm font-medium text-brand">
           <Icon name="sparkle" className="size-4" />
-          AI draft{draft.version > 1 && <span className="text-white/40">· version {draft.version}</span>}
-          {edited && <span className="text-white/40">· edited</span>}
+          AI draft{draft.version > 1 && <span className="text-ink/40">· version {draft.version}</span>}
+          {edited && <span className="text-ink/40">· edited</span>}
         </span>
         <span className="flex flex-wrap gap-1.5">
           {draft.flags.map((f) => (
@@ -203,12 +203,12 @@ function ManualReply({ review }: { review: DemoReview }) {
 
   return (
     <div className="flex h-full flex-col gap-3">
-      <div className="rounded-2xl border border-amber-300/20 bg-amber-300/[0.07] p-3.5">
-        <p className="flex items-center gap-2 text-sm font-medium text-amber-200">
+      <div className="rounded-2xl border border-warning/20 bg-warning/[0.07] p-3.5">
+        <p className="flex items-center gap-2 text-sm font-medium text-warning">
           <Icon name="shield" className="size-4" />
           {reason}
         </p>
-        <p className="mt-1 text-[13px] leading-relaxed text-white/60">
+        <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
           {ROUTE_HELP[reason] ?? "The AI didn't draft this one. Write the reply yourself."}
         </p>
       </div>
@@ -255,7 +255,7 @@ function PublishedReply({ review }: { review: DemoReview }) {
   return (
     <div className="flex h-full flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-sm font-medium text-emerald-300">
+        <span className="flex items-center gap-1.5 text-sm font-medium text-success">
           <Icon name="check" className="size-4" />
           Published reply
         </span>
@@ -263,10 +263,10 @@ function PublishedReply({ review }: { review: DemoReview }) {
           {SOURCE_LABEL[reply.source]}
         </Badge>
       </div>
-      <p className="rounded-2xl border border-white/6 bg-white/[0.03] px-4 py-3 text-[15px] leading-relaxed whitespace-pre-line text-white/80">
+      <p className="rounded-2xl border border-ink/6 bg-ink/[0.03] px-4 py-3 text-[15px] leading-relaxed whitespace-pre-line text-ink/80">
         {reply.text}
       </p>
-      <p className="mt-auto text-[13px] text-white/40">
+      <p className="mt-auto text-[13px] text-ink/40">
         By {reply.by} · {relativeTime(reply.at)} · replied {formatReplyDelay(reply.at - review.createdAt)} after the review
       </p>
     </div>

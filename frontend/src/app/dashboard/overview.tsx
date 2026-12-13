@@ -75,17 +75,17 @@ export function Overview() {
       />
 
       {queue.needsReply > 0 && (
-        <Panel className="relative overflow-hidden border-signal/20 p-5 sm:p-6">
-          <div aria-hidden className="glow-signal absolute -top-24 -right-16 size-80" />
+        <Panel className="relative overflow-hidden border-action/20 p-5 sm:p-6">
+          <div aria-hidden className="glow-action absolute -top-24 -right-16 size-80" />
           <div className="relative flex flex-wrap items-center gap-5">
-            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-signal/15 text-signal shadow-[0_0_32px_-8px_rgba(255,92,138,0.9)]">
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-action/15 text-brand shadow-[0_0_32px_-8px_rgba(37,99,235,0.36)]">
               <Icon name="inbox" className="size-6" />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-lg font-medium">
                 {queue.needsReply} {queue.needsReply === 1 ? "review needs" : "reviews need"} a reply
               </p>
-              <p className="mt-0.5 text-[15px] text-white/55">
+              <p className="mt-0.5 text-[15px] text-ink/55">
                 {queue.drafted} AI drafts are ready to approve, {queue.manual} need a person to write the reply
                 {queue.processing > 0 && `, ${queue.processing} still being drafted`}.
               </p>
@@ -112,7 +112,7 @@ export function Overview() {
         >
           <div className="flex items-center gap-2">
             <Stars value={lifetimeRating} />
-            <span className="text-[13px] text-white/45">{formatNumber(reviews.length)} reviews</span>
+            <span className="text-[13px] text-ink/45">{formatNumber(reviews.length)} reviews</span>
           </div>
         </StatTile>
         <StatTile
@@ -140,13 +140,13 @@ export function Overview() {
             />
           }
         >
-          <p className="text-[13px] text-white/45">From new review to published reply</p>
+          <p className="text-[13px] text-ink/45">From new review to published reply</p>
         </StatTile>
         <StatTile
           label={`New reviews, ${rangeLabel}`}
           value={formatNumber(current.count)}
           icon="inbox"
-          tone="signal"
+          tone="action"
           footer={<Delta value={pct(current.count - previous.count, previous.count)} suffix="%" digits={0} label="vs previous period" />}
         >
           <Sparkline values={series.map((b) => b.count)} />
@@ -185,8 +185,8 @@ export function Overview() {
               label: (
                 <span className="flex items-center gap-1.5">
                   {d.stars}
-                  <Icon name="star" className="size-3.5 text-amber-300" />
-                  <span className="text-white/45">{d.stars === 1 ? "star" : "stars"}</span>
+                  <Icon name="star" className="size-3.5 text-warning" />
+                  <span className="text-ink/45">{d.stars === 1 ? "star" : "stars"}</span>
                 </span>
               ),
               value: d.count,
@@ -228,9 +228,9 @@ function SentimentPanel({ reviews, rangeLabel }: { reviews: ReturnType<typeof us
       <div className="flex h-full flex-col">
         <p className="flex items-baseline gap-2">
           <span className="text-[52px] leading-none font-semibold tracking-tight">{pct(s.positive, total).toFixed(0)}%</span>
-          <span className="text-white/50">positive</span>
+          <span className="text-ink/50">positive</span>
         </p>
-        <p className="mt-2 text-sm text-white/50">
+        <p className="mt-2 text-sm text-ink/50">
           From {formatNumber(total)} reviews. 4–5 stars count as positive, 3 as neutral, 1–2 as negative.
         </p>
         <div className="mt-6">
@@ -239,7 +239,7 @@ function SentimentPanel({ reviews, rangeLabel }: { reviews: ReturnType<typeof us
         <div className="mt-4">
           <Legend series={parts} />
         </div>
-        <Link href="/dashboard/insights" className="mt-auto inline-flex items-center gap-1.5 pt-6 text-sm text-sky hover:underline">
+        <Link href="/dashboard/insights" className="mt-auto inline-flex items-center gap-1.5 pt-6 text-sm text-brand hover:underline">
           See what customers talk about
           <Icon name="arrow" className="size-4" />
         </Link>
@@ -275,7 +275,7 @@ function TopPhrases({ reviews }: { reviews: ReturnType<typeof useDashboard>["rev
           color={kind === "praise" ? SENTIMENT_COLOR.positive : SENTIMENT_COLOR.negative}
         />
       ) : (
-        <p className="py-8 text-center text-sm text-white/45">Nothing mentioned in this period.</p>
+        <p className="py-8 text-center text-sm text-ink/45">Nothing mentioned in this period.</p>
       )}
     </ChartCard>
   );
@@ -296,7 +296,7 @@ function LocationTable({
     <Panel className={cx("p-5 sm:p-6", className)}>
       <PanelHeader title="Locations" description="Click a row to focus the dashboard on it" />
       <table className="mt-4 w-full text-sm">
-        <thead className="text-left text-[13px] text-white/45">
+        <thead className="text-left text-[13px] text-ink/45">
           <tr>
             <th scope="col" className="pb-2 font-medium">Location</th>
             <th scope="col" className="pb-2 text-right font-medium">Rating</th>
@@ -311,23 +311,23 @@ function LocationTable({
               <tr
                 key={r.id}
                 onClick={() => onSelect(selected === r.id ? "all" : r.id)}
-                className={cx("cursor-pointer border-t border-white/5 transition hover:bg-white/4", selected === r.id && "bg-sky/8")}
+                className={cx("cursor-pointer border-t border-ink/5 transition hover:bg-ink/4", selected === r.id && "bg-brand/8")}
               >
                 <td className="py-2.5 pr-2">
-                  <button type="button" className="text-left focus-visible:outline-2 focus-visible:outline-sky" aria-pressed={selected === r.id}>
+                  <button type="button" className="text-left focus-visible:outline-2 focus-visible:outline-brand" aria-pressed={selected === r.id}>
                     <span className="block font-medium">{r.name.replace("Bäckerei ", "")}</span>
-                    <span className="text-[12px] text-white/45">{r.city}</span>
+                    <span className="text-[12px] text-ink/45">{r.city}</span>
                   </button>
                 </td>
                 <td className="py-2.5 text-right">
                   <span className="inline-flex items-center gap-1">
                     {r.rating.toFixed(2)}
-                    <Icon name="star" className="size-3 text-amber-300" />
+                    <Icon name="star" className="size-3 text-warning" />
                   </span>
                 </td>
-                <td className="py-2.5 text-right text-white/75">{r.responseRate.toFixed(0)}%</td>
+                <td className="py-2.5 text-right text-ink/75">{r.responseRate.toFixed(0)}%</td>
                 <td className="py-2.5 text-right">
-                  {r.waiting > 0 ? <span className="font-medium text-[#ffb3c8]">{r.waiting}</span> : <span className="text-white/35">0</span>}
+                  {r.waiting > 0 ? <span className="font-medium text-brand-ink">{r.waiting}</span> : <span className="text-ink/35">0</span>}
                 </td>
               </tr>
             ))}
@@ -371,7 +371,7 @@ function LatestFeedback() {
           <li key={r.id}>
             <Link
               href={`/dashboard/inbox?review=${r.id}`}
-              className="well flex h-full gap-3 rounded-2xl p-4 transition hover:border-white/15 hover:bg-white/[0.03]"
+              className="well flex h-full gap-3 rounded-2xl p-4 transition hover:border-ink/15 hover:bg-ink/[0.03]"
             >
               <Avatar name={r.author} />
               <div className="min-w-0 flex-1">
@@ -379,10 +379,10 @@ function LatestFeedback() {
                   <span className="font-medium">{r.author}</span>
                   <Stars value={r.rating} className="size-3.5" />
                 </div>
-                <p className="text-[13px] text-white/45">
+                <p className="text-[13px] text-ink/45">
                   {locationName(locations, r.locationId)} · {relativeTime(r.createdAt)}
                 </p>
-                <p className="mt-2 line-clamp-2 text-[15px] leading-relaxed text-white/80">{r.text}</p>
+                <p className="mt-2 line-clamp-2 text-[15px] leading-relaxed text-ink/80">{r.text}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   <StatusBadge status={r.status} />
                   <SentimentBadge sentiment={r.sentiment} />
