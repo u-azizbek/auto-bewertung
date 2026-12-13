@@ -63,17 +63,17 @@ export function AnalyticsView() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile label="Replies published, last 30 days" value={formatNumber(cur.replies)} icon="message" footer={<Delta value={pct(cur.replies - prev.replies, prev.replies)} suffix="%" digits={0} />}>
-          <p className="text-[13px] text-white/45">
+          <p className="text-[13px] text-ink/45">
             {cur.ai + cur.edited} drafted by AI, {cur.manual} by hand
           </p>
         </StatTile>
         <StatTile label="Median response time" value={formatHours(cur.median).split(" ")[0]} unit={formatHours(cur.median).split(" ")[1]} icon="clock" tone="warning" footer={<Delta value={cur.median - prev.median} suffix=" h" goodWhenUp={false} />}>
-          <p className="text-[13px] text-white/45">{cur.within24.toFixed(0)}% answered within 24 hours</p>
+          <p className="text-[13px] text-ink/45">{cur.within24.toFixed(0)}% answered within 24 hours</p>
         </StatTile>
         <StatTile label="Drafts approved unchanged" value={cur.acceptance.toFixed(0)} unit="%" icon="sparkle" tone="good" footer={<Delta value={cur.acceptance - prev.acceptance} suffix=" pts" />}>
-          <p className="text-[13px] text-white/45">The rest were edited before publishing</p>
+          <p className="text-[13px] text-ink/45">The rest were edited before publishing</p>
         </StatTile>
-        <StatTile label="Time saved, last 30 days" value={hoursSaved.toFixed(1)} unit="hours" icon="bolt" tone="signal" footer={<span className="text-[13px] text-white/40">Estimate: {MINUTES_SAVED_PER_AI_REPLY} min per AI-drafted reply</span>} />
+        <StatTile label="Time saved, last 30 days" value={hoursSaved.toFixed(1)} unit="hours" icon="bolt" tone="action" footer={<span className="text-[13px] text-ink/40">Estimate: {MINUTES_SAVED_PER_AI_REPLY} min per AI-drafted reply</span>} />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
@@ -126,7 +126,7 @@ export function AnalyticsView() {
         <PanelHeader title="Location comparison" description="Last 30 days" />
         <div className="dash-scroll mt-5 overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="text-left text-[13px] text-white/45">
+            <thead className="text-left text-[13px] text-ink/45">
               <tr>
                 {["Location", "New reviews", "Average rating", "Response rate", "Median response", "Approved unchanged"].map((h, i) => (
                   <th key={h} scope="col" className={i ? "pb-3 text-right font-medium" : "pb-3 font-medium"}>
@@ -137,7 +137,7 @@ export function AnalyticsView() {
             </thead>
             <tbody className="tabular-nums">
               {byLocation.map((b) => (
-                <tr key={b.loc.id} className="border-t border-white/5">
+                <tr key={b.loc.id} className="border-t border-ink/5">
                   <td className="py-3">
                     <span className="flex items-center gap-2 font-medium">
                       <span className="h-0.5 w-3.5 rounded-full" style={{ background: b.color }} />

@@ -27,12 +27,12 @@ export function PageHeader({
           {title}
           {highlight && (
             <>
-              <span className="text-white/30"> · </span>
-              <span className="bg-linear-to-r from-sky to-[#d6f1ff] bg-clip-text text-transparent">{highlight}</span>
+              <span className="text-ink/30"> · </span>
+              <span className="bg-linear-to-r from-brand to-[#dbeafe] bg-clip-text text-transparent">{highlight}</span>
             </>
           )}
         </h1>
-        {description && <p className="mt-1.5 max-w-2xl text-[15px] text-white/55">{description}</p>}
+        {description && <p className="mt-1.5 max-w-2xl text-[15px] text-ink/55">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -66,7 +66,7 @@ export function PanelHeader({
         {icon && <IconBadge name={icon} />}
         <div className="min-w-0">
           <h2 className="text-[17px] font-medium">{title}</h2>
-          {description && <p className="mt-0.5 text-sm text-white/50">{description}</p>}
+          {description && <p className="mt-0.5 text-sm text-ink/50">{description}</p>}
         </div>
       </div>
       {action}
@@ -75,16 +75,16 @@ export function PanelHeader({
 }
 
 const ICON_TONES = {
-  sky: "border-sky/25 from-sky/25 to-sky/5 text-sky shadow-[0_0_28px_-10px_rgba(143,211,255,0.8)]",
-  signal: "border-signal/25 from-signal/25 to-signal/5 text-signal shadow-[0_0_28px_-10px_rgba(255,92,138,0.8)]",
-  good: "border-emerald-300/25 from-emerald-300/20 to-emerald-300/5 text-emerald-300",
-  warning: "border-amber-300/25 from-amber-300/20 to-amber-300/5 text-amber-300",
-  critical: "border-red-300/25 from-red-300/20 to-red-300/5 text-red-300",
+  brand: "border-brand/25 from-brand/25 to-brand/5 text-brand shadow-[0_0_28px_-10px_rgba(37,99,235,0.32)]",
+  action: "border-action/25 from-action/25 to-action/5 text-brand shadow-[0_0_28px_-10px_rgba(37,99,235,0.32)]",
+  good: "border-success/25 from-success/20 to-success/5 text-success",
+  warning: "border-warning/25 from-warning/20 to-warning/5 text-warning",
+  critical: "border-error/25 from-error/20 to-error/5 text-error",
 };
 
 export function IconBadge({
   name,
-  tone = "sky",
+  tone = "brand",
   size = "md",
 }: {
   name: IconName;
@@ -102,15 +102,15 @@ export function IconBadge({
 // ---------- buttons ----------
 
 const BUTTON_BASE =
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50";
 const BUTTON_VARIANTS = {
   primary:
-    "bg-signal text-deep shadow-[0_10px_30px_-12px_rgba(255,92,138,0.9),inset_0_1px_0_rgba(255,255,255,0.45)] hover:bg-[#ff7aa0]",
-  sky: "bg-sky text-deep shadow-[0_10px_30px_-12px_rgba(143,211,255,0.9),inset_0_1px_0_rgba(255,255,255,0.5)] hover:bg-[#a9ddff]",
+    "bg-action text-white shadow-[0_10px_30px_-12px_rgba(37,99,235,0.28),inset_0_1px_0_rgba(255,255,255,0.18)] hover:bg-action-hover",
+  brand: "bg-brand text-white shadow-[0_10px_30px_-12px_rgba(37,99,235,0.36),inset_0_1px_0_rgba(255,255,255,0.5)] hover:bg-brand-hover",
   secondary:
-    "border border-white/10 bg-white/[0.06] text-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:bg-white/10",
-  ghost: "text-white/70 hover:bg-white/8 hover:text-white",
-  danger: "border border-red-300/25 bg-red-400/10 text-red-200 hover:bg-red-400/20",
+    "border border-ink/10 bg-ink/[0.06] text-ink/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:bg-ink/10",
+  ghost: "text-ink/70 hover:bg-ink/8 hover:text-ink",
+  danger: "border border-error/25 bg-error/10 text-error hover:bg-error/20",
 };
 const BUTTON_SIZES = { sm: "h-9 px-3.5 text-sm", md: "h-11 px-5 text-[15px]", icon: "size-10" };
 
@@ -155,12 +155,12 @@ export function Spinner({ className = "size-4" }: { className?: string }) {
 // ---------- badges ----------
 
 const BADGE_TONES = {
-  good: "bg-emerald-400/12 text-emerald-300 ring-emerald-300/20",
-  warning: "bg-amber-400/12 text-amber-200 ring-amber-300/20",
-  critical: "bg-red-400/12 text-red-200 ring-red-300/25",
-  info: "bg-sky/12 text-sky ring-sky/20",
-  neutral: "bg-white/6 text-white/65 ring-white/10",
-  signal: "bg-signal/15 text-[#ffb3c8] ring-signal/25",
+  good: "bg-success/12 text-success ring-success/20",
+  warning: "bg-warning/12 text-warning ring-warning/20",
+  critical: "bg-error/12 text-error ring-error/25",
+  info: "bg-brand/12 text-brand ring-brand/20",
+  neutral: "bg-ink/6 text-ink/65 ring-ink/10",
+  action: "bg-action/15 text-brand-ink ring-action/25",
 };
 export type BadgeTone = keyof typeof BADGE_TONES;
 
@@ -173,12 +173,12 @@ export function Badge({ tone = "neutral", icon, children }: { tone?: BadgeTone; 
   );
 }
 
-export function CountPill({ count, tone = "signal" }: { count: number; tone?: "signal" | "sky" | "muted" }) {
+export function CountPill({ count, tone = "action" }: { count: number; tone?: "action" | "brand" | "muted" }) {
   if (count <= 0) return null;
   const tones = {
-    signal: "bg-signal text-deep",
-    sky: "bg-sky/20 text-sky",
-    muted: "bg-white/10 text-white/70",
+    action: "bg-action text-white",
+    brand: "bg-brand/20 text-brand",
+    muted: "bg-ink/10 text-ink/70",
   };
   return (
     <span className={cx("grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[12px] font-semibold tabular-nums", tones[tone])}>
@@ -210,13 +210,13 @@ export function Delta({
       <span
         className={cx(
           "inline-flex items-center gap-0.5 font-medium",
-          good === null ? "text-white/55" : good ? "text-emerald-300" : "text-red-300",
+          good === null ? "text-ink/55" : good ? "text-success" : "text-error",
         )}
       >
         {!flat && <Icon name={value > 0 ? "trendUp" : "trendDown"} className="size-3.5" />}
         {flat ? "No change" : `${value > 0 ? "+" : "−"}${Math.abs(value).toFixed(digits)}${suffix}`}
       </span>
-      <span className="text-white/40">{label}</span>
+      <span className="text-ink/40">{label}</span>
     </span>
   );
 }
@@ -226,7 +226,7 @@ export function StatTile({
   value,
   unit,
   icon,
-  tone = "sky",
+  tone = "brand",
   children,
   footer,
 }: {
@@ -241,23 +241,23 @@ export function StatTile({
   return (
     <Panel className="flex flex-col gap-3 p-5">
       <div className="flex items-start justify-between gap-3">
-        <span className="text-sm text-white/55">{label}</span>
+        <span className="text-sm text-ink/55">{label}</span>
         <IconBadge name={icon} tone={tone} size="sm" />
       </div>
       <p className="flex items-baseline gap-1.5">
         <span className="text-[34px] leading-none font-semibold tracking-tight">{value}</span>
-        {unit && <span className="text-[15px] text-white/45">{unit}</span>}
+        {unit && <span className="text-[15px] text-ink/45">{unit}</span>}
       </p>
       {children}
-      {footer && <div className="mt-auto border-t border-white/6 pt-3">{footer}</div>}
+      {footer && <div className="mt-auto border-t border-ink/6 pt-3">{footer}</div>}
     </Panel>
   );
 }
 
 /** Thin progress meter on a same-hue track. */
-export function Meter({ value, tone = "sky", label }: { value: number; tone?: "sky" | "good" | "warning" | "critical"; label: string }) {
-  const fill = { sky: "bg-sky", good: "bg-emerald-400", warning: "bg-amber-300", critical: "bg-red-400" }[tone];
-  const track = { sky: "bg-sky/15", good: "bg-emerald-400/15", warning: "bg-amber-300/15", critical: "bg-red-400/15" }[tone];
+export function Meter({ value, tone = "brand", label }: { value: number; tone?: "brand" | "good" | "warning" | "critical"; label: string }) {
+  const fill = { brand: "bg-brand", good: "bg-success", warning: "bg-warning", critical: "bg-error" }[tone];
+  const track = { brand: "bg-brand/15", good: "bg-success/15", warning: "bg-warning/15", critical: "bg-error/15" }[tone];
   return (
     <div role="meter" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} className={cx("h-2 overflow-hidden rounded-full", track)}>
       <div className={cx("h-full rounded-full transition-[width] duration-500", fill)} style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
@@ -268,7 +268,7 @@ export function Meter({ value, tone = "sky", label }: { value: number; tone?: "s
 // ---------- form controls ----------
 
 export const INPUT =
-  "well h-11 w-full rounded-2xl px-4 text-[15px] text-white transition outline-none placeholder:text-white/30 focus:border-sky/50 focus:ring-4 focus:ring-sky/12";
+  "well h-11 w-full rounded-2xl px-4 text-[15px] text-ink transition outline-none placeholder:text-ink/30 focus:border-brand/50 focus:ring-4 focus:ring-brand/12";
 
 export function Toggle({
   checked,
@@ -287,10 +287,10 @@ export function Toggle({
   return (
     <div className="flex items-start justify-between gap-6">
       <div className="min-w-0">
-        <label htmlFor={id} className="text-[15px] font-medium text-white/90">
+        <label htmlFor={id} className="text-[15px] font-medium text-ink/90">
           {label}
         </label>
-        {description && <p className="mt-0.5 text-sm text-white/50">{description}</p>}
+        {description && <p className="mt-0.5 text-sm text-ink/50">{description}</p>}
       </div>
       <button
         id={id}
@@ -300,13 +300,13 @@ export function Toggle({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cx(
-          "relative mt-0.5 h-7 w-12 shrink-0 rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky disabled:opacity-50",
-          checked ? "border-sky/40 bg-sky/80 shadow-[0_0_20px_-4px_rgba(143,211,255,0.8)]" : "well",
+          "relative mt-0.5 h-7 w-12 shrink-0 rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50",
+          checked ? "border-brand/40 bg-brand/80 shadow-[0_0_20px_-4px_rgba(37,99,235,0.32)]" : "well",
         )}
       >
         <span
           className={cx(
-            "absolute top-1/2 size-5 -translate-y-1/2 rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.4)] transition-[left]",
+            "absolute top-1/2 size-5 -translate-y-1/2 rounded-full bg-white shadow-[0_1px_4px_rgba(15,23,42,0.3)] transition-[left]",
             checked ? "left-[calc(100%-1.5rem)]" : "left-1",
           )}
         />
@@ -340,16 +340,16 @@ export function Segmented<T extends string>({
             aria-checked={active}
             onClick={() => onChange(o.value)}
             className={cx(
-              "inline-flex items-center gap-1.5 rounded-full font-medium whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-sky",
+              "inline-flex items-center gap-1.5 rounded-full font-medium whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-brand",
               size === "sm" ? "h-8 px-3 text-[13px]" : "h-9 px-4 text-sm",
               active
-                ? "bg-white/12 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_4px_12px_-4px_rgba(0,0,0,0.6)]"
-                : "text-white/55 hover:text-white",
+                ? "bg-surface text-ink shadow-[0_1px_3px_rgba(15,23,42,0.12)] ring-1 ring-line"
+                : "text-ink/55 hover:text-ink",
             )}
           >
             {o.label}
             {o.count !== undefined && (
-              <span className={cx("rounded-full px-1.5 text-[12px] tabular-nums", active ? "bg-sky/20 text-sky" : "bg-white/8 text-white/50")}>
+              <span className={cx("rounded-full px-1.5 text-[12px] tabular-nums", active ? "bg-brand/20 text-brand" : "bg-ink/8 text-ink/50")}>
                 {o.count}
               </span>
             )}
@@ -377,7 +377,7 @@ export function Select({
 }) {
   return (
     <span className={cx("relative inline-flex", className)}>
-      {icon && <Icon name={icon} className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-white/45" />}
+      {icon && <Icon name={icon} className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink/45" />}
       <select
         aria-label={label}
         value={value}
@@ -385,12 +385,12 @@ export function Select({
         className={cx(INPUT, "h-10 w-full cursor-pointer appearance-none rounded-full pr-9 text-sm", icon ? "pl-9" : "pl-4")}
       >
         {options.map((o) => (
-          <option key={o.value} value={o.value} className="bg-deep">
+          <option key={o.value} value={o.value} className="bg-ground">
             {o.label}
           </option>
         ))}
       </select>
-      <Icon name="chevronDown" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-white/45" />
+      <Icon name="chevronDown" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink/45" />
     </span>
   );
 }
@@ -408,7 +408,7 @@ export function SearchInput({
 }) {
   return (
     <span className={cx("relative inline-flex", className)}>
-      <Icon name="search" className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-white/45" />
+      <Icon name="search" className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink/45" />
       <input
         type="search"
         aria-label={placeholder}
@@ -424,11 +424,11 @@ export function SearchInput({
 // ---------- people & misc ----------
 
 const AVATAR_TINTS = [
-  "from-sky/50 to-sky/10",
-  "from-signal/45 to-signal/10",
-  "from-emerald-300/45 to-emerald-300/10",
-  "from-amber-300/45 to-amber-300/10",
-  "from-violet-300/45 to-violet-300/10",
+  "from-brand/50 to-brand/10",
+  "from-action/45 to-action/10",
+  "from-success/45 to-success/10",
+  "from-warning/45 to-warning/10",
+  "from-violet-500/45 to-violet-500/10",
 ];
 
 export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" }) {
@@ -444,7 +444,7 @@ export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md"
     <span
       aria-hidden
       className={cx(
-        "grid shrink-0 place-items-center rounded-full bg-linear-to-br font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]",
+        "grid shrink-0 place-items-center rounded-full bg-linear-to-br font-medium text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]",
         tint,
         size === "sm" ? "size-8 text-[12px]" : "size-10 text-sm",
       )}
@@ -459,7 +459,7 @@ export function EmptyState({ icon, title, body, action }: { icon: IconName; titl
     <div className="flex flex-col items-center px-6 py-14 text-center">
       <IconBadge name={icon} size="lg" />
       <h3 className="mt-4 text-lg font-medium">{title}</h3>
-      <p className="mt-1 max-w-sm text-[15px] text-white/50">{body}</p>
+      <p className="mt-1 max-w-sm text-[15px] text-ink/50">{body}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -495,7 +495,7 @@ export function Modal({
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="modal-title"
-      className="popover m-auto w-[min(560px,calc(100vw-2rem))] rounded-3xl p-0 text-white backdrop:bg-abyss/70 backdrop:backdrop-blur-sm"
+      className="popover m-auto w-[min(560px,calc(100vw-2rem))] rounded-3xl p-0 text-ink backdrop:bg-ink/30 backdrop:backdrop-blur-sm"
     >
       <div className="p-6 sm:p-7">
         <div className="flex items-start justify-between gap-4">
@@ -503,13 +503,13 @@ export function Modal({
             <h2 id="modal-title" className="text-xl font-medium">
               {title}
             </h2>
-            {description && <p className="mt-1 text-[15px] text-white/55">{description}</p>}
+            {description && <p className="mt-1 text-[15px] text-ink/55">{description}</p>}
           </div>
           <Button variant="ghost" size="icon" aria-label="Close" icon="x" onClick={onClose} />
         </div>
         <div className="mt-6">{children}</div>
       </div>
-      {footer && <div className="flex justify-end gap-2 border-t border-white/8 px-6 py-4 sm:px-7">{footer}</div>}
+      {footer && <div className="flex justify-end gap-2 border-t border-ink/8 px-6 py-4 sm:px-7">{footer}</div>}
     </dialog>
   );
 }

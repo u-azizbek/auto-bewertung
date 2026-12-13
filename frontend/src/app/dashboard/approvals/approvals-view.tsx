@@ -76,11 +76,11 @@ export function ApprovalsView() {
       ) : (
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
           <Panel className="overflow-hidden xl:sticky xl:top-[92px]">
-            <div className="flex items-center justify-between gap-2 border-b border-white/6 px-4 py-3">
-              <label className="flex items-center gap-2.5 text-sm text-white/70">
+            <div className="flex items-center justify-between gap-2 border-b border-ink/6 px-4 py-3">
+              <label className="flex items-center gap-2.5 text-sm text-ink/70">
                 <input
                   type="checkbox"
-                  className="size-4 accent-sky"
+                  className="size-4 accent-brand"
                   checked={checkedDrafts.length === drafts.length}
                   ref={(el) => {
                     if (el) el.indeterminate = checkedDrafts.length > 0 && checkedDrafts.length < drafts.length;
@@ -90,12 +90,12 @@ export function ApprovalsView() {
                 {checkedDrafts.length ? `${checkedDrafts.length} selected` : `${drafts.length} waiting`}
               </label>
               {checkedDrafts.length > 0 ? (
-                <Button size="sm" variant="sky" icon="check" onClick={() => setConfirm("selected")}>
+                <Button size="sm" variant="brand" icon="check" onClick={() => setConfirm("selected")}>
                   Approve selected
                 </Button>
               ) : (
-                <span className="hidden text-[12px] text-white/35 sm:inline">
-                  <kbd className="rounded border border-white/15 px-1">J</kbd> <kbd className="rounded border border-white/15 px-1">K</kbd> to move
+                <span className="hidden text-[12px] text-ink/35 sm:inline">
+                  <kbd className="rounded border border-ink/15 px-1">J</kbd> <kbd className="rounded border border-ink/15 px-1">K</kbd> to move
                 </span>
               )}
             </div>
@@ -104,11 +104,11 @@ export function ApprovalsView() {
                 const active = d.id === current?.id;
                 const conf = CONFIDENCE[d.draft!.confidence];
                 return (
-                  <li key={d.id} id={`queue-${d.id}`} className={cx("flex items-start gap-2 rounded-2xl p-2 transition", active ? "bg-sky/10 ring-1 ring-sky/30" : "hover:bg-white/4")}>
+                  <li key={d.id} id={`queue-${d.id}`} className={cx("flex items-start gap-2 rounded-2xl p-2 transition", active ? "bg-brand/10 ring-1 ring-brand/30" : "hover:bg-ink/4")}>
                     <input
                       type="checkbox"
                       aria-label={`Select review by ${d.author}`}
-                      className="mt-3 ml-1 size-4 shrink-0 accent-sky"
+                      className="mt-3 ml-1 size-4 shrink-0 accent-brand"
                       checked={checked.has(d.id)}
                       onChange={(e) =>
                         setChecked((s) => {
@@ -119,17 +119,17 @@ export function ApprovalsView() {
                         })
                       }
                     />
-                    <button type="button" onClick={() => setSelectedId(d.id)} aria-current={active} className="flex min-w-0 flex-1 gap-3 rounded-xl p-1 text-left focus-visible:outline-2 focus-visible:outline-sky">
+                    <button type="button" onClick={() => setSelectedId(d.id)} aria-current={active} className="flex min-w-0 flex-1 gap-3 rounded-xl p-1 text-left focus-visible:outline-2 focus-visible:outline-brand">
                       <Avatar name={d.author} size="sm" />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center justify-between gap-2">
                           <span className="truncate text-sm font-medium">{d.author}</span>
                           <Stars value={d.rating} className="size-3" />
                         </span>
-                        <span className="block truncate text-[12px] text-white/45">
+                        <span className="block truncate text-[12px] text-ink/45">
                           {locationName(locations, d.locationId)} · {relativeTime(d.createdAt)}
                         </span>
-                        <span className="mt-1 line-clamp-2 text-[13px] leading-snug text-white/65">{d.text}</span>
+                        <span className="mt-1 line-clamp-2 text-[13px] leading-snug text-ink/65">{d.text}</span>
                         <span className="mt-1.5 flex gap-1.5">
                           <Badge tone={conf.tone}>{conf.label.replace(" confidence", "")}</Badge>
                           {d.draft!.flags.length > 0 && (
@@ -148,7 +148,7 @@ export function ApprovalsView() {
 
           {current && (
             <div className="space-y-3">
-              <div className="flex items-center justify-between text-sm text-white/50">
+              <div className="flex items-center justify-between text-sm text-ink/50">
                 <span>
                   Draft {index + 1} of {drafts.length}
                 </span>
@@ -158,7 +158,7 @@ export function ApprovalsView() {
                 </span>
               </div>
               <ReviewCard key={current.id} review={current} stacked />
-              <p className="flex items-start gap-2 px-1 text-[13px] leading-relaxed text-white/45">
+              <p className="flex items-start gap-2 px-1 text-[13px] leading-relaxed text-ink/45">
                 <Icon name="shield" className="mt-0.5 size-4 shrink-0" />
                 Before publishing, the draft was checked for promises of money, contact details you didn&apos;t provide, and personal
                 data. Drafts that fail those checks never reach this list.

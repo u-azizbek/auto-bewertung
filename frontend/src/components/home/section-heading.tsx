@@ -4,7 +4,7 @@ export function SectionHeading({ title, intro }: { title: string; intro?: string
       <h2 className="text-[34px] leading-[1.05] font-light tracking-tight text-balance sm:text-[46px]">
         {title}
       </h2>
-      {intro && <p className="mt-5 text-lg leading-relaxed text-white/65">{intro}</p>}
+      {intro && <p className="mt-5 text-lg leading-relaxed text-ink/65">{intro}</p>}
     </div>
   );
 }

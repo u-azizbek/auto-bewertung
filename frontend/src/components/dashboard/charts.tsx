@@ -5,15 +5,15 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode }
 import { Icon } from "./icons";
 import { cx, Panel, PanelHeader } from "./ui";
 
-// Chart colors, validated for the dark navy panel (#0e2a46) with the dataviz palette checker:
-// lightness band, chroma, colorblind separation and 3:1 contrast all pass.
-export const SERIES = ["#338ced", "#e76624", "#00a888", "#d28e05"];
-export const SENTIMENT_COLOR = { positive: "#338ced", neutral: "#5d7088", negative: "#eb6263" } as const;
-export const ACCENT = "#8fd3ff";
-const SURFACE = "#0e2a46";
-const GRID = "rgb(255 255 255 / 0.07)";
-const AXIS = "rgb(255 255 255 / 0.16)";
-const TICK = "rgb(255 255 255 / 0.45)";
+// Chart colors for the white card surface: blue leads, then amber, teal and rose, far apart
+// in hue and lightness so series stay distinct for colorblind readers; each clears 3:1 on white.
+export const SERIES = ["#2563eb", "#d97706", "#0d9488", "#db2777"];
+export const SENTIMENT_COLOR = { positive: "#16a34a", neutral: "#8592a6", negative: "#dc2626" } as const;
+export const ACCENT = "#2563eb";
+const SURFACE = "#ffffff";
+const GRID = "#eef2f6";
+const AXIS = "#cbd5e1";
+const TICK = "#64748b";
 
 export interface Series {
   name: string;
@@ -68,14 +68,14 @@ function TooltipRow({ color, name, value }: { color: string; name: string; value
     <div className="flex items-center gap-2">
       <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ background: color }} />
       <span className="font-semibold tabular-nums">{value}</span>
-      <span className="truncate text-white/55">{name}</span>
+      <span className="truncate text-ink/55">{name}</span>
     </div>
   );
 }
 
 export function Legend({ series, shape = "rect" }: { series: Series[]; shape?: "rect" | "line" }) {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-white/60">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-ink/60">
       {series.map((s) => (
         <li key={s.name} className="flex items-center gap-1.5">
           <span
@@ -133,8 +133,8 @@ export function ChartCard({
                   aria-label={v === "chart" ? "Chart view" : "Table view"}
                   onClick={() => setView(v)}
                   className={cx(
-                    "grid size-7 place-items-center rounded-full transition focus-visible:outline-2 focus-visible:outline-sky",
-                    view === v ? "bg-white/12 text-white" : "text-white/45 hover:text-white",
+                    "grid size-7 place-items-center rounded-full transition focus-visible:outline-2 focus-visible:outline-brand",
+                    view === v ? "bg-ink/12 text-ink" : "text-ink/45 hover:text-ink",
                   )}
                 >
                   <Icon name={v === "chart" ? "chart" : "table"} className="size-3.5" />
@@ -149,9 +149,9 @@ export function ChartCard({
         {view === "chart" ? (
           children
         ) : (
-          <div className="dash-scroll max-h-72 overflow-auto rounded-2xl border border-white/6">
+          <div className="dash-scroll max-h-72 overflow-auto rounded-2xl border border-ink/6">
             <table className="w-full text-left text-sm">
-              <thead className="sticky top-0 bg-[#0d2945] text-white/50">
+              <thead className="sticky top-0 bg-[#ffffff] text-ink/50">
                 <tr>
                   {table.head.map((h, i) => (
                     <th key={h} scope="col" className={cx("px-3.5 py-2.5 font-medium", i > 0 && "text-right")}>
@@ -162,9 +162,9 @@ export function ChartCard({
               </thead>
               <tbody className="tabular-nums">
                 {table.rows.map((row, r) => (
-                  <tr key={r} className="border-t border-white/5">
+                  <tr key={r} className="border-t border-ink/5">
                     {row.map((cell, i) => (
-                      <td key={i} className={cx("px-3.5 py-2", i > 0 ? "text-right" : "text-white/75")}>
+                      <td key={i} className={cx("px-3.5 py-2", i > 0 ? "text-right" : "text-ink/75")}>
                         {cell}
                       </td>
                     ))}
@@ -272,11 +272,11 @@ export function ColumnChart({
       )}
       {active !== null && width > 0 && (
         <Tooltip x={pad.left + band * active + band / 2} y={y(totals[active])} width={width}>
-          <p className="mb-1 text-[13px] text-white/55">{data[active].label}</p>
+          <p className="mb-1 text-[13px] text-ink/55">{data[active].label}</p>
           {series.map((s, k) => (
             <TooltipRow key={s.name} color={s.color} name={s.name} value={format(data[active].values[k])} />
           ))}
-          {stacked && <p className="mt-1 border-t border-white/8 pt-1 text-[13px] text-white/55">Total {format(totals[active])}</p>}
+          {stacked && <p className="mt-1 border-t border-ink/8 pt-1 text-[13px] text-ink/55">Total {format(totals[active])}</p>}
         </Tooltip>
       )}
     </div>
@@ -345,7 +345,7 @@ export function LineChart({
   return (
     <div
       ref={ref}
-      className="relative rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-sky/50"
+      className="relative rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
       style={{ height }}
       tabIndex={0}
       aria-label="Line chart. Use the left and right arrow keys to read values."
@@ -373,8 +373,8 @@ export function LineChart({
           )}
           {reference && (
             <g>
-              <line x1={pad.left} x2={width - pad.right} y1={y(reference.value)} y2={y(reference.value)} stroke="rgb(255 255 255 / 0.45)" strokeWidth={1.5} strokeDasharray="6 4" />
-              <text x={pad.left + 6} y={y(reference.value) - 6} fontSize={11} fill="rgb(255 255 255 / 0.6)">
+              <line x1={pad.left} x2={width - pad.right} y1={y(reference.value)} y2={y(reference.value)} stroke="#94a3b8" strokeWidth={1.5} strokeDasharray="6 4" />
+              <text x={pad.left + 6} y={y(reference.value) - 6} fontSize={11} fill="#64748b">
                 {reference.label} {format(reference.value)}
               </text>
             </g>
@@ -408,7 +408,7 @@ export function LineChart({
           })}
           {active !== null && (
             <g>
-              <line x1={x(active)} x2={x(active)} y1={pad.top} y2={pad.top + plotH} stroke="rgb(255 255 255 / 0.3)" />
+              <line x1={x(active)} x2={x(active)} y1={pad.top} y2={pad.top + plotH} stroke="#cbd5e1" />
               {series.map((s) => {
                 const v = s.values[active];
                 return v == null ? null : (
@@ -434,7 +434,7 @@ export function LineChart({
           y={Math.min(...series.map((s) => (s.values[active] == null ? pad.top + plotH : y(s.values[active]!))))}
           width={width}
         >
-          <p className="mb-1 text-[13px] text-white/55">{labels[active]}</p>
+          <p className="mb-1 text-[13px] text-ink/55">{labels[active]}</p>
           {series.map((s) => (
             <TooltipRow
               key={s.name}
@@ -486,7 +486,7 @@ export function SegmentedBar({ parts, label }: { parts: (Series & { value: numbe
               onPointerLeave={() => setActive(null)}
               onFocus={() => setActive(i)}
               onBlur={() => setActive(null)}
-              className="flex items-center rounded-[4px] px-2 text-[12px] font-semibold text-white outline-none transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-white/60"
+              className="flex items-center rounded-[4px] px-2 text-[12px] font-semibold text-ink outline-none transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ink/60"
               style={{ width: `${(p.value / total) * 100}%`, background: p.color }}
             >
               {w > 44 && `${Math.round(share)}%`}
@@ -524,9 +524,9 @@ export function BarList({
     <ul className="space-y-2.5">
       {rows.map((r) => (
         <li key={r.key} className="grid grid-cols-[minmax(0,10rem)_1fr] items-center gap-3 text-sm sm:grid-cols-[minmax(0,12rem)_1fr]">
-          <span className="truncate text-white/75">{r.label}</span>
+          <span className="truncate text-ink/75">{r.label}</span>
           <span className="flex items-center gap-2">
-            <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
+            <span className="h-2 flex-1 overflow-hidden rounded-full bg-ink/[0.05]">
               <span
                 className="block h-full rounded-full transition-[width] duration-500"
                 style={{ width: `${(r.value / top) * 100}%`, background: r.color ?? color }}

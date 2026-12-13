@@ -53,11 +53,11 @@ function Section({ title, description, icon, children }: { title: string; descri
 function Field({ label, hint, htmlFor, children }: { label: string; hint?: string; htmlFor?: string; children: ReactNode }) {
   return (
     <div className="space-y-2">
-      <label htmlFor={htmlFor} className="block text-[15px] font-medium text-white/90">
+      <label htmlFor={htmlFor} className="block text-[15px] font-medium text-ink/90">
         {label}
       </label>
       {children}
-      {hint && <p className="text-[13px] text-white/45">{hint}</p>}
+      {hint && <p className="text-[13px] text-ink/45">{hint}</p>}
     </div>
   );
 }
@@ -126,14 +126,14 @@ export function AiSettingsView() {
                     onClick={() => set("tone", t.value)}
                     className={cx(
                       "well rounded-2xl p-3.5 text-left transition",
-                      s.tone === t.value ? "border-sky/50 bg-sky/[0.08] ring-4 ring-sky/10" : "hover:border-white/15",
+                      s.tone === t.value ? "border-brand/50 bg-brand/[0.08] ring-4 ring-brand/10" : "hover:border-ink/15",
                     )}
                   >
                     <span className="flex items-center justify-between font-medium">
                       {t.label}
-                      {s.tone === t.value && <Icon name="check" className="size-4 text-sky" />}
+                      {s.tone === t.value && <Icon name="check" className="size-4 text-brand" />}
                     </span>
-                    <span className="mt-0.5 block text-[13px] text-white/50">{t.hint}</span>
+                    <span className="mt-0.5 block text-[13px] text-ink/50">{t.hint}</span>
                   </button>
                 ))}
               </div>
@@ -168,11 +168,11 @@ export function AiSettingsView() {
                 <input id="signoff" value={s.signOff} onChange={(e) => set("signOff", e.target.value)} className={INPUT} />
               </Field>
               <Field label="Words to avoid" htmlFor="avoid" hint="Press Enter to add">
-                <div className="well flex min-h-11 flex-wrap items-center gap-1.5 rounded-2xl px-2 py-1.5 focus-within:border-sky/50">
+                <div className="well flex min-h-11 flex-wrap items-center gap-1.5 rounded-2xl px-2 py-1.5 focus-within:border-brand/50">
                   {s.avoidWords.map((w) => (
-                    <span key={w} className="flex items-center gap-1 rounded-full bg-white/8 py-0.5 pr-1 pl-2.5 text-sm">
+                    <span key={w} className="flex items-center gap-1 rounded-full bg-ink/8 py-0.5 pr-1 pl-2.5 text-sm">
                       {w}
-                      <button type="button" aria-label={`Remove ${w}`} onClick={() => set("avoidWords", s.avoidWords.filter((x) => x !== w))} className="grid size-5 place-items-center rounded-full text-white/45 hover:bg-white/10 hover:text-white">
+                      <button type="button" aria-label={`Remove ${w}`} onClick={() => set("avoidWords", s.avoidWords.filter((x) => x !== w))} className="grid size-5 place-items-center rounded-full text-ink/45 hover:bg-ink/10 hover:text-ink">
                         <Icon name="x" className="size-3" />
                       </button>
                     </span>
@@ -192,7 +192,7 @@ export function AiSettingsView() {
                       }
                     }}
                     placeholder={s.avoidWords.length ? "" : "e.g. refund"}
-                    className="min-w-24 flex-1 bg-transparent px-1.5 text-[15px] outline-none placeholder:text-white/30"
+                    className="min-w-24 flex-1 bg-transparent px-1.5 text-[15px] outline-none placeholder:text-ink/30"
                   />
                 </div>
               </Field>
@@ -226,8 +226,8 @@ export function AiSettingsView() {
             <PanelHeader title="Safety checks" description="Always on, for every location" icon="shield" />
             <ul className="mt-5 space-y-3">
               {SAFETY.map((t) => (
-                <li key={t} className="flex items-start gap-3 text-[15px] text-white/75">
-                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-emerald-400/12 text-emerald-300">
+                <li key={t} className="flex items-start gap-3 text-[15px] text-ink/75">
+                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-success/12 text-success">
                     <Icon name="lock" className="size-3.5" />
                   </span>
                   {t}
@@ -239,7 +239,7 @@ export function AiSettingsView() {
 
         <div className="space-y-4 xl:sticky xl:top-[92px]">
           <Panel className="overflow-hidden">
-            <div className="border-b border-white/6 p-5">
+            <div className="border-b border-ink/6 p-5">
               <PanelHeader
                 title="Live preview"
                 description="Updates as you change settings"
@@ -262,34 +262,34 @@ export function AiSettingsView() {
                     <span className="text-sm font-medium">{review.author}</span>
                     <Stars value={review.rating} className="size-3" />
                   </div>
-                  <p className="mt-1 text-sm leading-relaxed text-white/70">{review.text}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-ink/70">{review.text}</p>
                 </div>
               </div>
               {route.icon === "user" ? (
-                <div className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/[0.07] p-4 text-sm text-white/70">
+                <div className="mt-4 rounded-2xl border border-warning/20 bg-warning/[0.07] p-4 text-sm text-ink/70">
                   With these settings the AI doesn&apos;t draft a reply to this review. It goes straight to a person on your team.
                 </div>
               ) : (
-                <div className="mt-4 rounded-2xl border border-sky/25 bg-sky/[0.07] p-4 shadow-[inset_0_1px_0_rgba(143,211,255,0.15)]">
+                <div className="mt-4 rounded-2xl border border-brand/25 bg-brand/[0.07] p-4 shadow-[inset_0_1px_0_rgba(37,99,235,0.06)]">
                   <p className="flex items-center justify-between text-[13px]">
-                    <span className="flex items-center gap-1.5 font-medium text-sky">
+                    <span className="flex items-center gap-1.5 font-medium text-brand">
                       <Icon name="sparkle" className="size-3.5" />
                       Example reply
                     </span>
-                    <span className="text-white/45">{wordCount(reply)} words</span>
+                    <span className="text-ink/45">{wordCount(reply)} words</span>
                   </p>
                   <p className="mt-2 text-[15px] leading-relaxed whitespace-pre-line">{reply}</p>
                 </div>
               )}
               <div className="mt-4 flex items-center justify-between gap-2 text-sm">
-                <span className="text-white/45">What happens</span>
+                <span className="text-ink/45">What happens</span>
                 <Badge tone={route.tone} icon={route.icon}>
                   {route.label}
                 </Badge>
               </div>
             </div>
           </Panel>
-          <p className="flex items-start gap-2 px-1 text-[13px] leading-relaxed text-white/40">
+          <p className="flex items-start gap-2 px-1 text-[13px] leading-relaxed text-ink/40">
             <Icon name="info" className="mt-0.5 size-4 shrink-0" />
             Preview text comes from a simple template while the AI model is being set up. Real drafts will vary more.
           </p>
@@ -299,7 +299,7 @@ export function AiSettingsView() {
       {dirty && (
         <div className="fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 lg:left-[272px]">
           <div className="popover animate-toast-in flex w-full max-w-xl items-center gap-3 rounded-full py-2 pr-2 pl-5">
-            <span className="size-2 rounded-full bg-signal" />
+            <span className="size-2 rounded-full bg-action" />
             <span className="flex-1 text-sm">You have unsaved changes</span>
             <Button variant="ghost" size="sm" onClick={() => setS(saved)}>
               Discard
