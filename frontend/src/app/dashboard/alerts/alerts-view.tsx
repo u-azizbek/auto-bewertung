@@ -10,10 +10,10 @@ import { NOW, type AlertKind } from "@/lib/demo/data";
 import { relativeTime } from "@/lib/demo/stats";
 
 const KIND: Record<AlertKind, { label: string; tone: BadgeTone; icon: "alert" | "info" | "check"; ring: string }> = {
-  critical: { label: "Urgent", tone: "critical", icon: "alert", ring: "bg-red-400/12 text-red-300" },
-  warning: { label: "Warning", tone: "warning", icon: "alert", ring: "bg-amber-300/12 text-amber-200" },
-  info: { label: "Info", tone: "info", icon: "info", ring: "bg-sky/12 text-sky" },
-  good: { label: "Good news", tone: "good", icon: "check", ring: "bg-emerald-400/12 text-emerald-300" },
+  critical: { label: "Urgent", tone: "critical", icon: "alert", ring: "bg-error/12 text-error" },
+  warning: { label: "Warning", tone: "warning", icon: "alert", ring: "bg-warning/12 text-warning" },
+  info: { label: "Info", tone: "info", icon: "info", ring: "bg-brand/12 text-brand" },
+  good: { label: "Good news", tone: "good", icon: "check", ring: "bg-success/12 text-success" },
 };
 
 const RULES = [
@@ -69,17 +69,17 @@ export function AlertsView() {
                 const k = KIND[a.kind];
                 return (
                   <li key={a.id}>
-                    <Panel className={cx("flex gap-4 p-4 sm:p-5", !a.read && "border-white/14")}>
+                    <Panel className={cx("flex gap-4 p-4 sm:p-5", !a.read && "border-ink/14")}>
                       <span className={cx("grid size-10 shrink-0 place-items-center rounded-2xl", k.ring)}>
                         <Icon name={k.icon} className="size-5" />
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className={cx("text-[15px]", a.read ? "text-white/75" : "font-medium")}>{a.title}</h2>
-                          {!a.read && <span aria-label="Unread" className="size-2 rounded-full bg-signal" />}
+                          <h2 className={cx("text-[15px]", a.read ? "text-ink/75" : "font-medium")}>{a.title}</h2>
+                          {!a.read && <span aria-label="Unread" className="size-2 rounded-full bg-action" />}
                         </div>
-                        <p className="mt-1 text-sm leading-relaxed text-white/55">{a.body}</p>
-                        <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-white/40">
+                        <p className="mt-1 text-sm leading-relaxed text-ink/55">{a.body}</p>
+                        <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-ink/40">
                           <Badge tone={k.tone}>{k.label}</Badge>
                           {a.locationId && <span>{locationName(locations, a.locationId)}</span>}
                           <span>· {relativeTime(NOW - a.hoursAgo * 3_600_000)}</span>
@@ -90,13 +90,13 @@ export function AlertsView() {
                           <Link
                             href={a.href}
                             onClick={() => setAlertRead(a.id, true)}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-3.5 text-sm font-medium transition hover:bg-white/10"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink/10 bg-ink/[0.06] px-3.5 text-sm font-medium transition hover:bg-ink/10"
                           >
                             Open
                             <Icon name="arrow" className="size-4" />
                           </Link>
                         )}
-                        <button type="button" onClick={() => setAlertRead(a.id, !a.read)} className="text-[13px] text-white/45 hover:text-white">
+                        <button type="button" onClick={() => setAlertRead(a.id, !a.read)} className="text-[13px] text-ink/45 hover:text-ink">
                           Mark as {a.read ? "unread" : "read"}
                         </button>
                       </div>

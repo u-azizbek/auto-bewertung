@@ -9,7 +9,7 @@ import { ORGANIZATION, TEAM } from "@/lib/demo/data";
 import type { Role } from "@/lib/api";
 
 const ROLE: Record<Role, { tone: BadgeTone; hint: string }> = {
-  owner: { tone: "signal", hint: "Everything, including billing and team" },
+  owner: { tone: "action", hint: "Everything, including billing and team" },
   manager: { tone: "info", hint: "Approve and publish replies, change settings" },
   agent: { tone: "good", hint: "Edit drafts; a manager publishes" },
   viewer: { tone: "neutral", hint: "Read-only access to reviews and reports" },
@@ -39,7 +39,7 @@ export function AccountView() {
               </span>
               <div>
                 <p className="text-lg font-medium">{displayName || "–"}</p>
-                <p className="text-sm text-white/50">{me?.email ?? "Loading…"}</p>
+                <p className="text-sm text-ink/50">{me?.email ?? "Loading…"}</p>
               </div>
               <span className="ml-auto">
                 <Badge tone={ROLE[role].tone}>{role[0].toUpperCase() + role.slice(1)}</Badge>
@@ -53,15 +53,15 @@ export function AccountView() {
               }}
             >
               <label className="space-y-2">
-                <span className="block text-[15px] font-medium text-white/90">Full name</span>
+                <span className="block text-[15px] font-medium text-ink/90">Full name</span>
                 <input value={displayName} onChange={(e) => setName(e.target.value)} className={INPUT} />
               </label>
               <label className="space-y-2">
-                <span className="block text-[15px] font-medium text-white/90">Email</span>
-                <input value={me?.email ?? ""} readOnly className={cx(INPUT, "text-white/50")} />
+                <span className="block text-[15px] font-medium text-ink/90">Email</span>
+                <input value={me?.email ?? ""} readOnly className={cx(INPUT, "text-ink/50")} />
               </label>
               <div className="flex justify-end sm:col-span-2">
-                <Button type="submit" variant="sky" size="sm" disabled={name === null}>
+                <Button type="submit" variant="brand" size="sm" disabled={name === null}>
                   Save profile
                 </Button>
               </div>
@@ -74,14 +74,14 @@ export function AccountView() {
               description={`${TEAM.length} people in ${org?.name ?? ORGANIZATION}`}
               icon="users"
               action={
-                <Button size="sm" variant="sky" icon="plus" onClick={() => setInviting(true)}>
+                <Button size="sm" variant="brand" icon="plus" onClick={() => setInviting(true)}>
                   Invite
                 </Button>
               }
             />
             <div className="dash-scroll mt-5 overflow-x-auto">
               <table className="w-full min-w-[620px] text-sm">
-                <thead className="text-left text-[13px] text-white/45">
+                <thead className="text-left text-[13px] text-ink/45">
                   <tr>
                     <th scope="col" className="pb-3 font-medium">Person</th>
                     <th scope="col" className="pb-3 font-medium">Role</th>
@@ -91,21 +91,21 @@ export function AccountView() {
                 </thead>
                 <tbody>
                   {TEAM.map((m) => (
-                    <tr key={m.email} className="border-t border-white/5">
+                    <tr key={m.email} className="border-t border-ink/5">
                       <td className="py-3">
                         <span className="flex items-center gap-3">
                           <Avatar name={m.name} size="sm" />
                           <span className="min-w-0">
                             <span className="block font-medium">{m.name}</span>
-                            <span className="block truncate text-[12px] text-white/45">{m.email}</span>
+                            <span className="block truncate text-[12px] text-ink/45">{m.email}</span>
                           </span>
                         </span>
                       </td>
                       <td className="py-3">
                         <Badge tone={ROLE[m.role].tone}>{m.role[0].toUpperCase() + m.role.slice(1)}</Badge>
                       </td>
-                      <td className="py-3 text-white/65">{m.locations}</td>
-                      <td className="py-3 text-right text-white/45">{m.lastActive}</td>
+                      <td className="py-3 text-ink/65">{m.locations}</td>
+                      <td className="py-3 text-right text-ink/45">{m.lastActive}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -113,7 +113,7 @@ export function AccountView() {
             </div>
             <ul className="mt-5 grid gap-2 sm:grid-cols-2">
               {(Object.keys(ROLE) as Role[]).map((r) => (
-                <li key={r} className="flex items-start gap-2 text-[13px] text-white/50">
+                <li key={r} className="flex items-start gap-2 text-[13px] text-ink/50">
                   <Badge tone={ROLE[r].tone}>{r[0].toUpperCase() + r.slice(1)}</Badge>
                   <span className="pt-0.5">{ROLE[r].hint}</span>
                 </li>
@@ -136,23 +136,23 @@ export function AccountView() {
             <PanelHeader title="Organization" icon="store" />
             <dl className="mt-5 space-y-3 text-sm">
               <div className="flex justify-between gap-3">
-                <dt className="text-white/50">Name</dt>
+                <dt className="text-ink/50">Name</dt>
                 <dd className="font-medium">{org?.name ?? ORGANIZATION}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-white/50">Plan</dt>
+                <dt className="text-ink/50">Plan</dt>
                 <dd>
                   <Badge tone="info">Pilot</Badge>
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-white/50">Locations</dt>
+                <dt className="text-ink/50">Locations</dt>
                 <dd>{locations.length} of 10</dd>
               </div>
             </dl>
             <div className="mt-5">
               <div className="mb-2 flex justify-between text-sm">
-                <span className="text-white/50">AI drafts this month</span>
+                <span className="text-ink/50">AI drafts this month</span>
                 <span className="tabular-nums">312 / 2,000</span>
               </div>
               <Meter value={15.6} label="AI drafts used this month" />
@@ -162,7 +162,7 @@ export function AccountView() {
           <Panel className="p-5 sm:p-6">
             <PanelHeader title="Security" icon="key" />
             <div className="mt-5 space-y-3">
-              <p className="text-sm leading-relaxed text-white/55">
+              <p className="text-sm leading-relaxed text-ink/55">
                 To change your password, ask the owner of your organization to reset it. Self-service reset is coming soon.
               </p>
               <Button icon="logout" className="w-full" onClick={logOut}>
@@ -173,7 +173,7 @@ export function AccountView() {
 
           <Panel className="p-5 sm:p-6">
             <PanelHeader title="Developer" description="For testing the real backend" icon="bolt" />
-            <p className="mt-4 text-sm leading-relaxed text-white/55">
+            <p className="mt-4 text-sm leading-relaxed text-ink/55">
               Send a test review through the real AI pipeline (moderation, PII masking, drafting, guardrails) and approve it.
             </p>
             <ButtonLink href="/dashboard/pipeline" size="sm" className="mt-4 w-full">
@@ -200,11 +200,11 @@ export function AccountView() {
           }}
         >
           <label className="block space-y-2">
-            <span className="block text-[15px] font-medium text-white/90">Email</span>
+            <span className="block text-[15px] font-medium text-ink/90">Email</span>
             <input name="email" type="email" required placeholder="name@company.com" className={INPUT} />
           </label>
           <div className="space-y-2">
-            <span className="block text-[15px] font-medium text-white/90">Role</span>
+            <span className="block text-[15px] font-medium text-ink/90">Role</span>
             <Select
               label="Role"
               value={inviteRole}

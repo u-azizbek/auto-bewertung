@@ -42,7 +42,7 @@ export function Stars({ rating }: { rating: number }) {
           key={n}
           aria-hidden
           viewBox="0 0 24 24"
-          className={`size-4 ${n <= rating ? "fill-amber-300" : "fill-white/15"}`}
+          className={`size-4 ${n <= rating ? "fill-warning" : "fill-ink/15"}`}
         >
           <path d="M12 2.8l2.8 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17l-5.7 3.1 1.2-6.3-4.6-4.4 6.3-.8z" />
         </svg>
@@ -54,7 +54,7 @@ export function Stars({ rating }: { rating: number }) {
 /** Icon in a softly lit tile, used across sections. */
 export function IconTile({ name }: { name: IconName }) {
   return (
-    <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-sky/25 bg-linear-to-br from-sky/25 to-sky/5 text-sky shadow-[0_0_32px_-8px_rgba(143,211,255,0.7)]">
+    <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-brand/25 bg-linear-to-br from-brand/25 to-brand/5 text-brand shadow-[0_0_32px_-8px_rgba(37,99,235,0.28)]">
       <Icon name={name} className="size-5.5" />
     </span>
   );

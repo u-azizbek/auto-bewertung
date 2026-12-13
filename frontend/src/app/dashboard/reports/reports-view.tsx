@@ -65,13 +65,13 @@ export function ReportsView() {
           <Panel key={r.bucket.label} className="flex flex-col p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <IconBadge name="report" tone={r.inProgress ? "signal" : "sky"} />
+                <IconBadge name="report" tone={r.inProgress ? "action" : "brand"} />
                 <div>
                   <h2 className="font-medium">{r.bucket.label} 2026</h2>
-                  <p className="text-[13px] text-white/45">{scope}</p>
+                  <p className="text-[13px] text-ink/45">{scope}</p>
                 </div>
               </div>
-              {r.inProgress ? <Badge tone="signal">In progress</Badge> : <Badge tone="neutral">Final</Badge>}
+              {r.inProgress ? <Badge tone="action">In progress</Badge> : <Badge tone="neutral">Final</Badge>}
             </div>
             <dl className="mt-5 grid grid-cols-2 gap-3">
               {[
@@ -81,21 +81,21 @@ export function ReportsView() {
                 ["Positive", `${pct(r.s.sentiment.positive, r.s.count).toFixed(0)}%`],
               ].map(([k, v]) => (
                 <div key={k} className="well rounded-2xl px-3 py-2.5">
-                  <dt className="text-[12px] text-white/45">{k}</dt>
+                  <dt className="text-[12px] text-ink/45">{k}</dt>
                   <dd className="mt-0.5 text-lg font-semibold">{v}</dd>
                 </div>
               ))}
             </dl>
             <ul className="mt-4 space-y-1.5 text-sm">
               {r.praise && (
-                <li className="flex items-center gap-2 text-white/70">
-                  <Icon name="thumbUp" className="size-4 text-sky" />
+                <li className="flex items-center gap-2 text-ink/70">
+                  <Icon name="thumbUp" className="size-4 text-brand" />
                   Most praised: {r.praise}
                 </li>
               )}
               {r.complaint && (
-                <li className="flex items-center gap-2 text-white/70">
-                  <Icon name="thumbDown" className="size-4 text-red-300" />
+                <li className="flex items-center gap-2 text-ink/70">
+                  <Icon name="thumbDown" className="size-4 text-error" />
                   Top issue: {r.complaint}
                 </li>
               )}
@@ -121,15 +121,15 @@ export function ReportsView() {
             <Toggle checked={negativeNow} onChange={setNegativeNow} label="Instant email for 1–2 star reviews" description="So a manager can respond the same day." />
           </div>
           <div>
-            <p className="text-[15px] font-medium text-white/90">Recipients</p>
+            <p className="text-[15px] font-medium text-ink/90">Recipients</p>
             <ul className="mt-3 flex flex-wrap gap-2">
               {allRecipients.map((email) => (
                 <li key={email} className="well flex items-center gap-2 rounded-full py-1 pr-1.5 pl-3 text-sm">
                   {email}
                   {email === myEmail ? (
-                    <span className="px-1.5 text-[12px] text-white/40">you</span>
+                    <span className="px-1.5 text-[12px] text-ink/40">you</span>
                   ) : (
-                    <button type="button" aria-label={`Remove ${email}`} onClick={() => setRecipients((l) => l.filter((x) => x !== email))} className="grid size-6 place-items-center rounded-full text-white/45 hover:bg-white/10 hover:text-white">
+                    <button type="button" aria-label={`Remove ${email}`} onClick={() => setRecipients((l) => l.filter((x) => x !== email))} className="grid size-6 place-items-center rounded-full text-ink/45 hover:bg-ink/10 hover:text-ink">
                       <Icon name="x" className="size-3.5" />
                     </button>
                   )}
@@ -169,7 +169,7 @@ export function ReportsView() {
           <>
             <Button onClick={() => setPreview(null)}>Close</Button>
             {preview && (
-              <Button variant="sky" icon="download" onClick={() => exportMonth(preview)}>
+              <Button variant="brand" icon="download" onClick={() => exportMonth(preview)}>
                 Download CSV
               </Button>
             )}
@@ -177,10 +177,10 @@ export function ReportsView() {
         }
       >
         {preview && (
-          <div className="space-y-4 text-[15px] leading-relaxed text-white/75">
+          <div className="space-y-4 text-[15px] leading-relaxed text-ink/75">
             <p>
-              {scope} received <strong className="text-white">{preview.s.count} reviews</strong> in {preview.bucket.label}
-              {preview.inProgress ? " so far" : ""}, with an average of <strong className="text-white">{preview.s.avgRating.toFixed(2)} stars</strong>.{" "}
+              {scope} received <strong className="text-ink">{preview.s.count} reviews</strong> in {preview.bucket.label}
+              {preview.inProgress ? " so far" : ""}, with an average of <strong className="text-ink">{preview.s.avgRating.toFixed(2)} stars</strong>.{" "}
               {pct(preview.s.sentiment.positive, preview.s.count).toFixed(0)}% were positive and {preview.s.sentiment.negative} were negative.
             </p>
             <p>

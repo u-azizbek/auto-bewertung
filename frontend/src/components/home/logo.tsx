@@ -5,7 +5,7 @@ import { Icon } from "./icons";
 export function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2.5 rounded-full text-[17px] font-medium tracking-tight">
-      <span className="grid size-9 place-items-center rounded-xl bg-linear-to-br from-sky to-[#d6f1ff] text-deep shadow-[0_0_28px_-4px_rgba(143,211,255,0.75)]">
+      <span className="grid size-9 place-items-center rounded-xl bg-linear-to-br from-brand to-[#60a5fa] text-white shadow-[0_6px_16px_-6px_rgba(37,99,235,0.6)]">
         <Icon name="bubble" className="size-5" />
       </span>
       auto-bewertung
