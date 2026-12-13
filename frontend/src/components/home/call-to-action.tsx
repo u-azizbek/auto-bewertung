@@ -1,0 +1,23 @@
+import { LoginLink } from "./login-link";
+
+export function CallToAction() {
+  return (
+    <section className="mx-auto max-w-[1240px] px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
+      <div className="glass relative overflow-hidden rounded-[36px] bg-deep px-6 py-16 text-center sm:px-12 sm:py-20">
+        <div aria-hidden className="glow-sky absolute -top-56 left-1/2 size-[640px] -translate-x-1/2" />
+        <div aria-hidden className="glow-signal absolute -right-40 -bottom-64 size-[560px]" />
+        <div className="relative mx-auto max-w-2xl">
+          <h2 className="text-[34px] leading-[1.05] font-light tracking-tight text-balance sm:text-[46px]">
+            Bring every location&apos;s reviews into one calm inbox
+          </h2>
+          <p className="mt-5 text-lg text-white/65">
+            Log in to see what is waiting, read the drafts and publish your replies.
+          </p>
+          <div className="mt-9 flex justify-center">
+            <LoginLink size="lg" />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

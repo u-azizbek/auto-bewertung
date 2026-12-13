@@ -1,7 +1,8 @@
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import health, locations, reviews
+from app.api.deps import get_current_user
+from app.api.routes import auth, health, locations, reviews
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 
@@ -18,8 +19,11 @@ app.add_middleware(
 )
 
 api = APIRouter(prefix="/api/v1")
-api.include_router(locations.router)
-api.include_router(reviews.router)
+api.include_router(auth.router)
+# Everything except auth and health needs a signed-in user.
+signed_in = [Depends(get_current_user)]
+api.include_router(locations.router, dependencies=signed_in)
+api.include_router(reviews.router, dependencies=signed_in)
 
 app.include_router(health.router)
 app.include_router(api)

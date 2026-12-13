@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,7 +17,9 @@ class Settings(BaseSettings):
     redis_url: str = "redis://redis:6379/0"
 
     # Secrets
+    # Signs session cookies. Use a long random value outside dev.
     secret_key: str = "change-me"
+    session_ttl_seconds: int = Field(default=7 * 24 * 3600, ge=300)
     # Fernet key used to encrypt Google OAuth refresh tokens at rest.
     token_encryption_key: str = ""
 
@@ -37,6 +39,16 @@ class Settings(BaseSettings):
     # Pipeline policy
     auto_publish_enabled: bool = False  # rollout phase 1: every draft is human-approved
     auto_publish_min_rating: int = 5
+
+    @property
+    def cookie_secure(self) -> bool:
+        return self.env != "dev"
+
+    @model_validator(mode="after")
+    def _require_real_secret_outside_dev(self) -> "Settings":
+        if self.env != "dev" and (self.secret_key == "change-me" or len(self.secret_key) < 32):
+            raise ValueError("SECRET_KEY must be a random value of at least 32 characters")
+        return self
 
 
 @lru_cache
