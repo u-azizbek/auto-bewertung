@@ -83,4 +83,4 @@ docs/                architecture / system design
 
 1. Apply for **Google Business Profile API access** for your GCP project. This takes time,
    and the Maps/Places API cannot reply to reviews (see docs §4.1).
-2. Implement RBAC and per-organization data scoping, the OAuth connect flow, and the Pub/Sub endpoint (docs §8).
+2. Implement the OAuth connect flow, the Pub/Sub endpoint and login rate limiting (docs §8).

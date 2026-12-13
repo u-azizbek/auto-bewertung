@@ -34,11 +34,18 @@ export interface Review {
   drafts: Draft[];
 }
 
+export type Role = "owner" | "manager" | "agent" | "viewer";
+
+// Mirrors CAN_PUBLISH / CAN_EDIT in backend/app/api/deps.py. The API enforces them; the UI
+// only uses them to hide actions a user isn't allowed to take.
+export const CAN_PUBLISH: Role[] = ["owner", "manager"];
+export const CAN_EDIT: Role[] = ["owner", "manager", "agent"];
+
 export interface Me {
   id: string;
   email: string;
   full_name: string | null;
-  organizations: { id: string; name: string; role: "owner" | "manager" | "agent" | "viewer" }[];
+  organizations: { id: string; name: string; role: Role }[];
 }
 
 export class ApiError extends Error {
@@ -52,6 +59,7 @@ export class ApiError extends Error {
 
 export interface Location {
   id: string;
+  organization_id: string;
   name: string;
 }
 
