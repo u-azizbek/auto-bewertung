@@ -1,8 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-import { api, type Location, type Review, type ReviewStatus } from "@/lib/api";
+import { api, ApiError, type Location, type Review, type ReviewStatus } from "@/lib/api";
 
 const FILTERS: { label: string; value?: ReviewStatus }[] = [
   { label: "All" },
@@ -12,6 +13,7 @@ const FILTERS: { label: string; value?: ReviewStatus }[] = [
 ];
 
 export function ReviewInbox() {
+  const router = useRouter();
   const [filter, setFilter] = useState<ReviewStatus | undefined>();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
@@ -30,7 +32,12 @@ export function ReviewInbox() {
           setReviews(data);
           setError(null);
         },
-        (e) => !cancelled && setError(String(e)),
+        (e) => {
+          if (cancelled) return;
+          // Session expired while the inbox was open: log in again, then come back.
+          if (e instanceof ApiError && e.status === 401) router.replace("/login?next=/dashboard");
+          else setError(String(e));
+        },
       );
     tick();
     const t = setInterval(tick, 3000);
@@ -38,7 +45,7 @@ export function ReviewInbox() {
       cancelled = true;
       clearInterval(t);
     };
-  }, [filter, refreshKey]);
+  }, [filter, refreshKey, router]);
 
   useEffect(() => {
     api.locations().then(setLocations).catch(() => {});

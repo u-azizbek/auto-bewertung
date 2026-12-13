@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import DbSession
+from app.api.deps import CurrentUser, DbSession
 from app.models import DraftStatus, ReplyDraft, Review, ReviewStatus
 from app.schemas.review import ApproveIn, ManualReviewIn, ReviewOut
 from app.workers.tasks import process_review_task, publish_draft
@@ -68,13 +68,14 @@ def reprocess(review_id: uuid.UUID, db: DbSession):
 
 
 @router.post("/drafts/{draft_id}/approve", status_code=202)
-def approve_draft(draft_id: uuid.UUID, body: ApproveIn, db: DbSession):
-    # TODO(auth): require Role.manager and set approved_by_id from the session user.
+def approve_draft(draft_id: uuid.UUID, body: ApproveIn, db: DbSession, user: CurrentUser):
+    # TODO(rbac): require Role.manager in the review's organization.
     draft = db.get(ReplyDraft, draft_id)
     if not draft or draft.status != DraftStatus.pending:
         raise HTTPException(409, "Draft is not pending")
     draft.final_text = body.final_text
     draft.status = DraftStatus.approved
+    draft.approved_by_id = user.id
     review = db.get(Review, draft.review_id)
     review.status = ReviewStatus.approved
     db.commit()

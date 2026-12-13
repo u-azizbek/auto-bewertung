@@ -1,7 +1,7 @@
 COMPOSE      = docker compose
 COMPOSE_PROD = docker compose -f docker-compose.yml -f docker-compose.prod.yml
 
-.PHONY: env up down logs ps migrate migration seed test lint eval shell-api prod-up prod-down
+.PHONY: env up down logs ps migrate migration seed user test lint eval shell-api prod-up prod-down
 
 env:            ## create .env from the template (with a fresh encryption key)
 	@test -f .env || (cp .env.example .env && \
@@ -25,8 +25,11 @@ migrate:
 migration:      ## make migration m="add foo"
 	$(COMPOSE) run --rm api alembic revision --autogenerate -m "$(m)"
 
-seed:
+seed:          ## demo organization, two locations and a demo login (password printed once)
 	$(COMPOSE) exec api python -m app.seed
+
+user:          ## create a login or reset its password: make user email=anna@example.com
+	$(COMPOSE) exec api python -m app.create_user $(email)
 
 test:
 	$(COMPOSE) run --rm --no-deps api pytest -q
