@@ -22,3 +22,15 @@ class MeOut(BaseModel):
     email: str
     full_name: str | None
     organizations: list[OrganizationMembershipOut]
+
+
+# Deliberately loose: one "@" and a dot in the domain.
+EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+MIN_PASSWORD_LENGTH = 10
+
+
+class SignupIn(BaseModel):
+    full_name: str = Field(min_length=1, max_length=200)
+    organization_name: str = Field(min_length=1, max_length=200)
+    email: str = Field(max_length=320, pattern=EMAIL_PATTERN)
+    password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=1024)

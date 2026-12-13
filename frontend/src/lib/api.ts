@@ -76,6 +76,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   login: (email: string, password: string) =>
     request<Me>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+  signup: (body: { full_name: string; organization_name: string; email: string; password: string }) =>
+    request<Me>("/auth/signup", { method: "POST", body: JSON.stringify(body) }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
   me: () => request<Me>("/auth/me"),
   reviews: (status?: ReviewStatus) =>

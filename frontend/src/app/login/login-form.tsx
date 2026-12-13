@@ -1,30 +1,42 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { Icon } from "@/components/home/icons";
+import {
+  Field,
+  FormError,
+  GoogleSignIn,
+  PasswordField,
+  SubmitButton,
+  nextPath,
+  useNext,
+  useQueryParam,
+} from "@/components/auth/fields";
 import { api, ApiError } from "@/lib/api";
 
-/** Only same-site paths, so `?next=` can't send people to another website. */
-function nextPath(): string {
-  const next = new URLSearchParams(window.location.search).get("next");
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
-    ? next
-    : "/dashboard";
-}
-
-const INPUT =
-  "h-13 w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 text-base text-white shadow-[inset_0_2px_8px_rgba(0,0,0,0.25)] transition outline-none placeholder:text-white/35 focus:border-sky/60 focus:ring-4 focus:ring-sky/15";
+// Set by the API when Google sign-in sends someone back here.
+const GOOGLE_ERRORS: Record<string, string> = {
+  google_unavailable: "Google sign-in isn't set up yet. Use your email and password for now.",
+  google_cancelled: "Google sign-in was cancelled. Try again, or use your email and password.",
+  google_expired: "That Google sign-in took too long or was interrupted. Try again.",
+  google_failed: "We couldn't complete the Google sign-in. Try again in a moment.",
+  google_unverified:
+    "Your Google account's email address isn't verified, so we can't use it to sign you in.",
+};
 
 export function LoginForm() {
   const router = useRouter();
-  const [showPassword, setShowPassword] = useState(false);
+  const next = useNext();
+  const errorCode = useQueryParam("error") ?? "";
+  const googleError = Object.hasOwn(GOOGLE_ERRORS, errorCode) ? GOOGLE_ERRORS[errorCode] : null;
   const [busy, setBusy] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Already signed in? Skip the form.
   useEffect(() => {
+    // Already signed in? Skip the form.
     api.me().then(
       () => router.replace(nextPath()),
       () => {},
@@ -35,10 +47,11 @@ export function LoginForm() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setBusy(true);
+    setSubmitted(true);
     setError(null);
     try {
       await api.login(String(form.get("email")), String(form.get("password")));
-      router.replace(nextPath());
+      router.replace(next);
     } catch (e) {
       setBusy(false);
       setError(
@@ -51,85 +64,35 @@ export function LoginForm() {
     }
   }
 
+  const signupHref = next === "/dashboard" ? "/signup" : `/signup?${new URLSearchParams({ next })}`;
+
   return (
     <div className="glass w-full rounded-[32px] bg-deep/70 p-7 sm:p-10">
       <h1 className="text-[32px] leading-[1.1] font-light tracking-tight">Log in</h1>
-      <p className="mt-2 text-white/60">Use the email address your organization added you with.</p>
+      <p className="mt-2 mb-8 text-white/60">Welcome back to your review inbox.</p>
 
-      <form onSubmit={onSubmit} className="mt-8 space-y-5">
-        <div className="space-y-2">
-          <label htmlFor="email" className="block text-[15px] font-medium text-white/85">
-            Email
-          </label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="username"
-            required
-            placeholder="you@company.com"
-            className={INPUT}
-          />
-        </div>
+      <GoogleSignIn next={next} />
 
-        <div className="space-y-2">
-          <label htmlFor="password" className="block text-[15px] font-medium text-white/85">
-            Password
-          </label>
-          <div className="relative">
-            <input
-              id="password"
-              name="password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="current-password"
-              required
-              className={`${INPUT} pr-20`}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((s) => !s)}
-              aria-pressed={showPassword}
-              aria-controls="password"
-              className="absolute top-1/2 right-1.5 h-10 -translate-y-1/2 rounded-xl px-3 text-sm text-sky transition hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-sky"
-            >
-              {showPassword ? "Hide" : "Show"}
-            </button>
-          </div>
-        </div>
-
-        <div aria-live="polite">
-          {error && (
-            <p
-              role="alert"
-              className="rounded-2xl border border-signal/30 bg-signal/10 px-4 py-3 text-[15px] text-[#ffc2d3]"
-            >
-              {error}
-            </p>
-          )}
-        </div>
-
-        <button
-          type="submit"
-          disabled={busy}
-          className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-signal text-base font-medium text-deep shadow-[0_10px_40px_-10px_rgba(255,92,138,0.9),inset_0_1px_0_rgba(255,255,255,0.45)] transition hover:bg-[#ff7aa0] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky disabled:cursor-wait disabled:opacity-70"
-        >
-          {busy ? (
-            <>
-              <span className="size-4 rounded-full border-2 border-deep/30 border-t-deep motion-safe:animate-spin" />
-              Logging in…
-            </>
-          ) : (
-            <>
-              Log in
-              <Icon name="arrow" className="size-4" />
-            </>
-          )}
-        </button>
+      <form onSubmit={onSubmit} className="space-y-5">
+        <Field
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="username"
+          required
+          placeholder="you@company.com"
+        />
+        <PasswordField autoComplete="current-password" />
+        <FormError>{error ?? (submitted ? null : googleError)}</FormError>
+        <SubmitButton busy={busy} label="Log in" busyLabel="Logging in…" />
       </form>
 
       <p className="mt-8 border-t border-white/8 pt-6 text-[15px] leading-relaxed text-white/55">
-        No account yet, or forgot your password? Ask the owner of your organization to add you or
-        reset it.
+        New to auto-bewertung?{" "}
+        <Link href={signupHref} className="font-medium text-sky underline-offset-4 hover:underline">
+          Create an account
+        </Link>
+        . Forgot your password? Ask the owner of your organization to reset it.
       </p>
     </div>
   );

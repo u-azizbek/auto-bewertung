@@ -1,0 +1,42 @@
+# Backend-only production overlay for a small server (the website runs on Vercel).
+# Sized for ~1 GB of memory: one API process, one worker that also runs the scheduler.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.server.yml up -d --build \
+#     postgres redis migrate api worker caddy
+#
+# DOMAIN in .env is the API's public hostname; Caddy gets its TLS certificate.
+
+services:
+  postgres:
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=40", "-c", "work_mem=4MB"]
+
+  redis:
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+
+  migrate:
+    build: { target: prod }
+
+  api:
+    build: { target: prod }
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "*"]
+
+  # Worker with the beat scheduler embedded (-B): fine while there is exactly one worker.
+  worker:
+    build: { target: prod }
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-B", "-Q", "default,llm", "--loglevel=INFO", "--concurrency=1", "--schedule=/tmp/celerybeat-schedule"]
+    healthcheck:
+      disable: true # the image's check probes the API port, which a worker doesn't serve
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./infra/caddy/Caddyfile.api:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  caddy_data:

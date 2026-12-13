@@ -1,4 +1,4 @@
-import { LoginLink } from "./login-link";
+import { LoginLink, SignupLink } from "./login-link";
 import { Logo } from "./logo";
 
 export const NAV = [
@@ -23,7 +23,12 @@ export function SiteHeader() {
             </a>
           ))}
         </nav>
-        <LoginLink />
+        <div className="flex items-center gap-2">
+          <span className="hidden sm:contents">
+            <LoginLink />
+          </span>
+          <SignupLink />
+        </div>
       </div>
     </header>
   );

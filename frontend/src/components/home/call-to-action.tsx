@@ -1,4 +1,4 @@
-import { LoginLink } from "./login-link";
+import { LoginLink, SignupLink } from "./login-link";
 
 export function CallToAction() {
   return (
@@ -11,9 +11,10 @@ export function CallToAction() {
             Bring every location&apos;s reviews into one calm inbox
           </h2>
           <p className="mt-5 text-lg text-white/65">
-            Log in to see what is waiting, read the drafts and publish your replies.
+            Create an account in a minute, or log in to see what is waiting for you.
           </p>
-          <div className="mt-9 flex justify-center">
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
+            <SignupLink size="lg" />
             <LoginLink size="lg" />
           </div>
         </div>

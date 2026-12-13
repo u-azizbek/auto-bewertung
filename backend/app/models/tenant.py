@@ -33,6 +33,8 @@ class User(IdMixin, TimestampMixin, Base):
     email: Mapped[str] = mapped_column(String(320), unique=True, index=True)
     full_name: Mapped[str | None] = mapped_column(String(200))
     password_hash: Mapped[str | None] = mapped_column(String(255))
+    # Google account id ("sub") for users who sign in with Google.
+    google_sub: Mapped[str | None] = mapped_column(String(255), unique=True)
 
     memberships: Mapped[list["Membership"]] = relationship(back_populates="user")
 
