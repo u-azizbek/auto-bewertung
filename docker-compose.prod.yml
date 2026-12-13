@@ -1,0 +1,31 @@
+# Production overlay: prod build targets, no source mounts, only Caddy is public (TLS).
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+
+services:
+  migrate:
+    build: { target: prod }
+  api:
+    build: { target: prod }
+  worker:
+    build: { target: prod }
+  beat:
+    build: { target: prod }
+  web:
+    build:
+      target: prod
+      args:
+        API_INTERNAL_URL: http://api:8000
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [web, api]
+    restart: unless-stopped
+
+volumes:
+  caddy_data:

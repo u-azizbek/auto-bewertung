@@ -1,0 +1,14 @@
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Google Pub/Sub push + OAuth callback hit the API directly.
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /health {
+		reverse_proxy api:8000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

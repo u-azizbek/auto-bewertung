@@ -1,0 +1,72 @@
+# Base stack shared by dev and prod.
+#   dev:  docker compose up            (merges docker-compose.override.yml automatically)
+#   prod: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+x-backend: &backend
+  build:
+    context: ./backend
+  env_file: .env
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    migrate: { condition: service_completed_successfully }
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bewertung}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bewertung}
+      POSTGRES_DB: ${POSTGRES_DB:-bewertung}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # One-shot: apply DB migrations before api/workers start.
+  migrate:
+    build:
+      context: ./backend
+    env_file: .env
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: *backend
+
+  # LLM drafting queue — scale this independently: `docker compose up --scale worker=3`
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "default,llm", "--loglevel=INFO", "--concurrency=4"]
+
+  # Exactly one scheduler (review polling fallback).
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "app.workers.celery_app", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
+
+  web:
+    build:
+      context: ./frontend
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
