@@ -1,6 +1,6 @@
 "use client";
 
-import type { DemoReview, ReviewStatus } from "@/lib/demo/data";
+import type { ReviewStatus, Sentiment } from "@/lib/dashboard-api";
 
 import { Badge, type BadgeTone } from "./ui";
 import type { IconName } from "./icons";
@@ -10,7 +10,8 @@ const STATUS: Record<ReviewStatus, { label: string; tone: BadgeTone; icon: IconN
   drafted: { label: "Draft ready", tone: "action", icon: "sparkle" },
   needs_manual: { label: "Needs a person", tone: "warning", icon: "user" },
   published: { label: "Replied", tone: "good", icon: "check" },
-  skipped: { label: "No reply", tone: "neutral", icon: "skip" },
+  skipped: { label: "No reply needed", tone: "neutral", icon: "skip" },
+  no_reply: { label: "Not answered", tone: "neutral", icon: "clock" },
 };
 
 export function StatusBadge({ status }: { status: ReviewStatus }) {
@@ -22,7 +23,7 @@ export function StatusBadge({ status }: { status: ReviewStatus }) {
   );
 }
 
-export function SentimentBadge({ sentiment }: { sentiment: DemoReview["sentiment"] }) {
+export function SentimentBadge({ sentiment }: { sentiment: Sentiment }) {
   const tone = { positive: "good", neutral: "neutral", negative: "critical" } as const;
   return <Badge tone={tone[sentiment]}>{sentiment[0].toUpperCase() + sentiment.slice(1)}</Badge>;
 }

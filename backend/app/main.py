@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.deps import get_current_user
-from app.api.routes import auth, health, locations, reviews
+from app.api.routes import alerts, auth, dashboard, health, locations, organizations, reviews
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 
@@ -24,6 +24,9 @@ api.include_router(auth.router)
 signed_in = [Depends(get_current_user)]
 api.include_router(locations.router, dependencies=signed_in)
 api.include_router(reviews.router, dependencies=signed_in)
+api.include_router(dashboard.router, dependencies=signed_in)
+api.include_router(alerts.router, dependencies=signed_in)
+api.include_router(organizations.router, dependencies=signed_in)
 
 app.include_router(health.router)
 app.include_router(api)

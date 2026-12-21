@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 
-import type { DemoReview } from "@/lib/demo/data";
-import { wordCount } from "@/lib/demo/reply-composer";
-import { formatDate, formatTime, relativeTime } from "@/lib/demo/stats";
+import type { Review } from "@/lib/dashboard-api";
+import { formatDate, formatTime, languageName, relativeTime, wordCount } from "@/lib/format";
 
 import { Icon, Stars } from "./icons";
 import { CONFIDENCE, SentimentBadge, StatusBadge } from "./review-bits";
@@ -17,7 +16,10 @@ const SOURCE_LABEL = { ai: "AI draft, unchanged", ai_edited: "AI draft, edited",
 const ROUTE_HELP: Record<string, string> = {
   "Mentions legal action": "Reviews that mention lawyers, lawsuits or injuries are never drafted by AI. Reply yourself, or contact the customer directly.",
   "Possible prompt injection": "This review contains instructions aimed at the AI. To be safe, no draft was written.",
-  "Draft held back: offered a refund": "The draft promised money back, which only a person may offer. Edit it or write a new reply.",
+  "Offensive language": "The review contains offensive language, so a person should decide how to answer.",
+  "Low rating: answered by a person": "Your AI settings send reviews with this rating to a person. Change that under AI assistant.",
+  "Draft held back: offered money": "The draft promised money back, which only a person may offer. Edit it or write a new reply.",
+  "Publishing to Google failed": "Google didn't accept the reply. Check the connection under Locations, then publish again.",
 };
 
 export function ReviewCard({
@@ -25,12 +27,14 @@ export function ReviewCard({
   highlighted = false,
   stacked = false,
 }: {
-  review: DemoReview;
+  review: Review;
   highlighted?: boolean;
   /** One column: review above reply, for narrow detail panes. */
   stacked?: boolean;
 }) {
   const { locations } = useDashboard();
+  const [showTranslation, setShowTranslation] = useState(true);
+  const translated = !!review.translation;
   return (
     <Panel
       id={`review-${review.id}`}
@@ -55,14 +59,32 @@ export function ReviewCard({
               <Icon name="pin" className="size-3.5" />
               {locationName(locations, review.locationId)}
               <span aria-hidden>·</span>
-              {review.language === "de" ? "German" : "English"}
+              {languageName(review.language)}
             </p>
           </div>
         </div>
         <div className="mt-4">
           <Stars value={review.rating} />
         </div>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-ink/85">{review.text}</p>
+        {review.text ? (
+          <>
+            <p className="mt-2.5 text-[15px] leading-relaxed whitespace-pre-line text-ink/85">
+              {translated && showTranslation ? review.translation : review.text}
+            </p>
+            {translated && (
+              <button
+                type="button"
+                onClick={() => setShowTranslation((s) => !s)}
+                className="mt-1.5 inline-flex items-center gap-1 text-[13px] text-brand hover:underline"
+              >
+                <Icon name="globe" className="size-3.5" />
+                {showTranslation ? `Translated from ${languageName(review.language)} · show original` : "Show English translation"}
+              </button>
+            )}
+          </>
+        ) : (
+          <p className="mt-2.5 text-[15px] text-ink/40 italic">Rating only, no written review.</p>
+        )}
         <div className="mt-4 flex flex-wrap gap-1.5">
           <StatusBadge status={review.status} />
           <SentimentBadge sentiment={review.sentiment} />
@@ -80,7 +102,7 @@ export function ReviewCard({
   );
 }
 
-function ReplyPane({ review }: { review: DemoReview }) {
+function ReplyPane({ review }: { review: Review }) {
   switch (review.status) {
     case "processing":
       return (
@@ -93,30 +115,42 @@ function ReplyPane({ review }: { review: DemoReview }) {
         </div>
       );
     case "drafted":
-      return <DraftEditor key={`${review.id}:${review.draft?.version}`} review={review} />;
+      return review.draft ? (
+        <DraftEditor key={`${review.draft.id}:${review.draft.text}`} review={review} />
+      ) : (
+        <ManualReply review={review} />
+      );
     case "needs_manual":
-      return <ManualReply key={`${review.id}:${review.draft?.version ?? 0}`} review={review} />;
+      return <ManualReply key={review.id} review={review} />;
     case "published":
       return <PublishedReply review={review} />;
     case "skipped":
-      return (
-        <div className="flex h-full min-h-32 flex-col items-center justify-center gap-2 text-center text-sm text-ink/45">
-          <Icon name="skip" className="size-5" />
-          No reply was posted for this review.
-        </div>
-      );
+    case "no_reply":
+      return <NoReply review={review} />;
   }
 }
 
-function ReplyTextarea({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+function ReplyTextarea({
+  value,
+  onChange,
+  placeholder,
+  readOnly,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  readOnly?: boolean;
+}) {
   return (
     <div className="well rounded-2xl focus-within:border-brand/50 focus-within:ring-4 focus-within:ring-brand/12">
       <textarea
         aria-label="Reply text"
         value={value}
+        readOnly={readOnly}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         rows={6}
+        maxLength={4096}
         className="block w-full resize-y rounded-2xl bg-transparent px-4 py-3 text-[15px] leading-relaxed text-ink outline-none placeholder:text-ink/30"
       />
       <div className="flex items-center justify-between border-t border-ink/6 px-4 py-2 text-[12px] text-ink/40">
@@ -127,17 +161,20 @@ function ReplyTextarea({ value, onChange, placeholder }: { value: string; onChan
   );
 }
 
-function DraftEditor({ review }: { review: DemoReview }) {
-  const { approve, regenerate, skip, saveDraft } = useDashboard();
+type Busy = "regen" | "publish" | "save" | "skip" | null;
+
+function DraftEditor({ review }: { review: Review }) {
+  const { approve, regenerate, skip, saveDraft, canEdit, canPublish } = useDashboard();
   const draft = review.draft!;
   const [text, setText] = useState(draft.text);
-  const [busy, setBusy] = useState<"regen" | "publish" | null>(null);
-  const edited = text.trim() !== draft.text.trim();
+  const [busy, setBusy] = useState<Busy>(null);
+  const changed = text.trim() !== draft.text.trim();
+  const edited = text.trim() !== draft.generated.trim();
   const conf = CONFIDENCE[draft.confidence];
-
-  const run = (kind: "regen" | "publish", fn: () => void) => {
+  const run = async (kind: Busy, fn: () => Promise<boolean>) => {
     setBusy(kind);
-    setTimeout(fn, kind === "regen" ? 1100 : 600);
+    const ok = await fn();
+    if (!ok) setBusy(null);
   };
 
   return (
@@ -145,7 +182,8 @@ function DraftEditor({ review }: { review: DemoReview }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-sm font-medium text-brand">
           <Icon name="sparkle" className="size-4" />
-          AI draft{draft.version > 1 && <span className="text-ink/40">· version {draft.version}</span>}
+          {draft.template ? "Template draft" : "AI draft"}
+          {draft.version > 1 && <span className="text-ink/40">· version {draft.version}</span>}
           {edited && <span className="text-ink/40">· edited</span>}
         </span>
         <span className="flex flex-wrap gap-1.5">
@@ -157,49 +195,56 @@ function DraftEditor({ review }: { review: DemoReview }) {
           <Badge tone={conf.tone}>{conf.label}</Badge>
         </span>
       </div>
-      <ReplyTextarea value={text} onChange={setText} />
+      <ReplyTextarea value={text} onChange={setText} readOnly={!canEdit} />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div className="flex flex-wrap gap-1">
-          <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => run("regen", () => regenerate(review.id))}>
-            {busy === "regen" ? <Spinner /> : <Icon name="refresh" className="size-4" />}
-            {busy === "regen" ? "Rewriting…" : "Regenerate"}
-          </Button>
-          {edited && (
-            <Button variant="ghost" size="sm" icon="x" disabled={busy !== null} onClick={() => setText(draft.text)}>
-              Undo edits
+        {canEdit ? (
+          <div className="flex flex-wrap gap-1">
+            <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => run("regen", () => regenerate(review.id))}>
+              {busy === "regen" ? <Spinner /> : <Icon name="refresh" className="size-4" />}
+              {busy === "regen" ? "Rewriting…" : "Regenerate"}
             </Button>
-          )}
-          <Button variant="ghost" size="sm" icon="skip" disabled={busy !== null} onClick={() => skip(review.id)}>
-            No reply needed
-          </Button>
-        </div>
+            {changed && (
+              <Button variant="ghost" size="sm" icon="x" disabled={busy !== null} onClick={() => setText(draft.text)}>
+                Undo edits
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" icon="skip" disabled={busy !== null} onClick={() => run("skip", () => skip(review.id))}>
+              No reply needed
+            </Button>
+          </div>
+        ) : (
+          <span className="text-[13px] text-ink/45">Your role can read drafts but not change them.</span>
+        )}
         <div className="flex gap-2">
-          {edited && (
-            <Button size="sm" disabled={busy !== null} onClick={() => saveDraft(review.id, text)}>
+          {canEdit && changed && (
+            <Button size="sm" disabled={busy !== null || !text.trim()} onClick={() => run("save", () => saveDraft(draft.id, text))}>
+              {busy === "save" && <Spinner />}
               Save draft
             </Button>
           )}
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={busy !== null || !text.trim()}
-            onClick={() => run("publish", () => approve(review.id, text))}
-          >
-            {busy === "publish" ? <Spinner /> : <Icon name="check" className="size-4" />}
-            Approve &amp; publish
-          </Button>
+          {canPublish && (
+            <Button variant="primary" size="sm" disabled={busy !== null || !text.trim()} onClick={() => run("publish", () => approve(draft.id, text))}>
+              {busy === "publish" ? <Spinner /> : <Icon name="check" className="size-4" />}
+              Approve &amp; publish
+            </Button>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-function ManualReply({ review }: { review: DemoReview }) {
-  const { replyManually, regenerate, skip } = useDashboard();
-  const [text, setText] = useState(review.draft?.text ?? "");
-  const [busy, setBusy] = useState<"regen" | "publish" | null>(null);
+function ManualReply({ review }: { review: Review }) {
+  const { replyManually, regenerate, skip, canEdit, canPublish } = useDashboard();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState<Busy>(null);
   const reason = review.routeReason ?? "Needs a person";
   const aiAllowed = reason !== "Mentions legal action";
+  const run = async (kind: Busy, fn: () => Promise<boolean>) => {
+    setBusy(kind);
+    const ok = await fn();
+    if (!ok) setBusy(null);
+  };
 
   return (
     <div className="flex h-full flex-col gap-3">
@@ -212,46 +257,68 @@ function ManualReply({ review }: { review: DemoReview }) {
           {ROUTE_HELP[reason] ?? "The AI didn't draft this one. Write the reply yourself."}
         </p>
       </div>
-      <ReplyTextarea value={text} onChange={setText} placeholder={`Write your reply to ${review.author.split(" ")[0]}…`} />
+      <ReplyTextarea
+        value={text}
+        onChange={setText}
+        readOnly={!canPublish}
+        placeholder={canPublish ? `Write your reply to ${review.author.split(" ")[0]}…` : "Only owners and managers can publish replies."}
+      />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div className="flex flex-wrap gap-1">
-          {aiAllowed && (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy !== null}
-              onClick={() => {
-                setBusy("regen");
-                setTimeout(() => regenerate(review.id), 1100);
-              }}
-            >
-              {busy === "regen" ? <Spinner /> : <Icon name="sparkle" className="size-4" />}
-              {busy === "regen" ? "Drafting…" : "Draft with AI anyway"}
+        {canEdit && (
+          <div className="flex flex-wrap gap-1">
+            {aiAllowed && (
+              <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => run("regen", () => regenerate(review.id))}>
+                {busy === "regen" ? <Spinner /> : <Icon name="sparkle" className="size-4" />}
+                {busy === "regen" ? "Drafting…" : "Draft with AI anyway"}
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" icon="skip" disabled={busy !== null} onClick={() => run("skip", () => skip(review.id))}>
+              No reply needed
             </Button>
-          )}
-          <Button variant="ghost" size="sm" icon="skip" disabled={busy !== null} onClick={() => skip(review.id)}>
-            No reply needed
+          </div>
+        )}
+        {canPublish && (
+          <Button variant="primary" size="sm" disabled={busy !== null || !text.trim()} onClick={() => run("publish", () => replyManually(review.id, text))}>
+            {busy === "publish" ? <Spinner /> : <Icon name="check" className="size-4" />}
+            Publish reply
           </Button>
-        </div>
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={busy !== null || !text.trim()}
-          onClick={() => {
-            setBusy("publish");
-            setTimeout(() => replyManually(review.id, text), 600);
-          }}
-        >
-          {busy === "publish" ? <Spinner /> : <Icon name="check" className="size-4" />}
-          Publish reply
-        </Button>
+        )}
       </div>
     </div>
   );
 }
 
-function PublishedReply({ review }: { review: DemoReview }) {
-  const reply = review.reply!;
+function NoReply({ review }: { review: Review }) {
+  const { regenerate, canEdit } = useDashboard();
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex h-full min-h-36 flex-col items-center justify-center gap-2 text-center text-sm text-ink/45">
+      <Icon name={review.status === "skipped" ? "skip" : "clock"} className="size-5" />
+      {review.status === "skipped" ? "Marked as not needing a reply." : "This review was never answered."}
+      {canEdit && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-1"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            if (!(await regenerate(review.id))) setBusy(false);
+          }}
+        >
+          {busy ? <Spinner /> : <Icon name="sparkle" className="size-4" />}
+          Draft a reply now
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function PublishedReply({ review }: { review: Review }) {
+  const reply = review.reply;
+  if (!reply) {
+    return <div className="flex h-full min-h-32 items-center justify-center text-sm text-ink/45">Reply approved, publishing to Google…</div>;
+  }
   return (
     <div className="flex h-full flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">

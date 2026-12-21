@@ -8,7 +8,16 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.core.crypto import decrypt
 from app.db.session import SessionLocal
-from app.models import DraftStatus, Location, Organization, ReplyDraft, Review, ReviewStatus
+from app.models import (
+    DraftStatus,
+    Location,
+    Organization,
+    ReplyDraft,
+    ReplySource,
+    Review,
+    ReviewStatus,
+    User,
+)
 from app.pipeline.orchestrator import RETRYABLE_LLM_ERRORS, process_review
 from app.services.google_business import GoogleBusinessClient
 from app.workers.celery_app import celery_app
@@ -21,9 +30,9 @@ log = structlog.get_logger()
     retry_backoff=True,
     max_retries=5,
 )
-def process_review_task(review_id: str) -> str:
+def process_review_task(review_id: str, variant: int = 0) -> str:
     with SessionLocal() as db:
-        return process_review(db, uuid.UUID(review_id)).value
+        return process_review(db, uuid.UUID(review_id), variant).value
 
 
 @celery_app.task
@@ -91,5 +100,27 @@ def publish_draft(draft_id: str) -> None:
             raise
         draft.status = DraftStatus.published
         draft.published_at = datetime.now(UTC)
+        text = draft.final_text or draft.generated_text
         review.status = ReviewStatus.published
+        review.existing_reply = text
+        review.replied_at = draft.published_at
+        if draft.model == "human":
+            review.reply_source = ReplySource.manual
+        elif text.strip() == draft.generated_text.strip():
+            review.reply_source = ReplySource.ai
+        else:
+            review.reply_source = ReplySource.ai_edited
+        approver = db.get(User, draft.approved_by_id) if draft.approved_by_id else None
+        review.replied_by = (approver.full_name or approver.email) if approver else None
         db.commit()
+
+
+@celery_app.task
+def scan_alerts() -> None:
+    """Rating drops, drafts waiting too long, best location: for every organization."""
+    from app.services.alerts import scan_organization
+
+    with SessionLocal() as db:
+        for org in db.scalars(select(Organization)).all():
+            scan_organization(db, org)
+            db.commit()

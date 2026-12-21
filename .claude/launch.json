@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "frontend",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "frontend", "run", "dev", "--", "--port", "3100"],
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["API_INTERNAL_URL=http://localhost:8001", "npm", "--prefix", "frontend", "run", "dev", "--", "--port", "3100"],
       "port": 3100
     }
   ]

@@ -1,7 +1,8 @@
 import enum
 import uuid
+from datetime import datetime
 
-from sqlalchemy import Enum, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import DateTime, Enum, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -22,6 +23,12 @@ class Organization(IdMixin, TimestampMixin, Base):
     # Encrypted (Fernet) Google OAuth refresh token for the Business Profile account.
     google_refresh_token_enc: Mapped[str | None] = mapped_column(Text)
     google_account_id: Mapped[str | None] = mapped_column(String(100))
+    # Reply style for the AI (tone, sign-off, words to avoid...), see schemas/settings.py.
+    ai_settings: Mapped[dict] = mapped_column(JSONB, default=dict)
+    # Which events create alerts, see schemas/settings.py.
+    alert_rules: Mapped[dict] = mapped_column(JSONB, default=dict)
+    # Filled with the public review dataset for demos, not connected to Google.
+    is_simulation: Mapped[bool] = mapped_column(default=False)
 
     locations: Mapped[list["Location"]] = relationship(back_populates="organization")
     memberships: Mapped[list["Membership"]] = relationship(back_populates="organization")
@@ -35,6 +42,8 @@ class User(IdMixin, TimestampMixin, Base):
     password_hash: Mapped[str | None] = mapped_column(String(255))
     # Google account id ("sub") for users who sign in with Google.
     google_sub: Mapped[str | None] = mapped_column(String(255), unique=True)
+    # Personal settings, e.g. which emails to receive.
+    preferences: Mapped[dict] = mapped_column(JSONB, default=dict)
 
     memberships: Mapped[list["Membership"]] = relationship(back_populates="user")
 
@@ -60,6 +69,9 @@ class Location(IdMixin, TimestampMixin, Base):
         ForeignKey("organizations.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(String(200))
+    city: Mapped[str | None] = mapped_column(String(120))
+    address: Mapped[str | None] = mapped_column(String(300))
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Google Business Profile resource name, e.g. "accounts/123/locations/456".
     google_location_name: Mapped[str | None] = mapped_column(String(200), unique=True)
     default_language: Mapped[str] = mapped_column(String(8), default="de")

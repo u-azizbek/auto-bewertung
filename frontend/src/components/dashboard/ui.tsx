@@ -350,7 +350,7 @@ export function Segmented<T extends string>({
             {o.label}
             {o.count !== undefined && (
               <span className={cx("rounded-full px-1.5 text-[12px] tabular-nums", active ? "bg-brand/20 text-brand" : "bg-ink/8 text-ink/50")}>
-                {o.count}
+                {o.count.toLocaleString("en-US")}
               </span>
             )}
           </button>
@@ -367,6 +367,7 @@ export function Select({
   label,
   icon,
   className,
+  disabled,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -374,15 +375,17 @@ export function Select({
   label: string;
   icon?: IconName;
   className?: string;
+  disabled?: boolean;
 }) {
   return (
-    <span className={cx("relative inline-flex", className)}>
+    <span className={cx("relative inline-flex", disabled && "opacity-60", className)}>
       {icon && <Icon name={icon} className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink/45" />}
       <select
         aria-label={label}
         value={value}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className={cx(INPUT, "h-10 w-full cursor-pointer appearance-none rounded-full pr-9 text-sm", icon ? "pl-9" : "pl-4")}
+        className={cx(INPUT, "h-10 w-full cursor-pointer disabled:cursor-not-allowed appearance-none rounded-full pr-9 text-sm", icon ? "pl-9" : "pl-4")}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value} className="bg-ground">
@@ -513,3 +516,35 @@ export function Modal({
     </dialog>
   );
 }
+
+/** Placeholder blocks while a page's data loads. */
+export function LoadingBlocks({ rows = 2, tiles = 4 }: { rows?: number; tiles?: number }) {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label="Loading">
+      {tiles > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: tiles }, (_, i) => (
+            <div key={i} className="panel h-36 animate-pulse rounded-3xl" />
+          ))}
+        </div>
+      )}
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="panel h-72 animate-pulse rounded-3xl" />
+      ))}
+    </div>
+  );
+}
+
+export function ErrorNote({ message }: { message: string }) {
+  return (
+    <Panel className="border-error/20 p-5">
+      <p className="flex items-center gap-2 text-sm text-error">
+        <Icon name="alert" className="size-4" />
+        Couldn&apos;t load this page: {message}. Try reloading.
+      </p>
+    </Panel>
+  );
+}
+
+/** Treats null (no data) as NaN, which the formatters show as "–". */
+export const num = (n: number | null | undefined) => (n == null ? Number.NaN : n);

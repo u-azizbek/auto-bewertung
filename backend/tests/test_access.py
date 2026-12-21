@@ -104,16 +104,20 @@ def client_for(db: Session, org: Organization | None, role: Role | None) -> tupl
 
 def test_lists_only_own_organization(db, world):
     client, _ = client_for(db, world["a"]["org"], Role.viewer)
-    review_ids = {r["id"] for r in client.get("/api/v1/reviews?limit=200").json()}
+    own = {"organization_id": str(world["a"]["org"].id), "limit": 100}
+    review_ids = {r["id"] for r in client.get("/api/v1/reviews", params=own).json()["items"]}
     location_ids = {loc["id"] for loc in client.get("/api/v1/locations").json()}
     assert str(world["a"]["review"].id) in review_ids
     assert str(world["b"]["review"].id) not in review_ids
+    other = {"organization_id": str(world["b"]["org"].id)}
+    assert client.get("/api/v1/reviews", params=other).status_code == 404
     assert location_ids == {str(world["a"]["location"].id)}
 
 
 def test_user_without_organization_sees_nothing(db, world):
     client, _ = client_for(db, None, None)
-    assert client.get("/api/v1/reviews").json() == []
+    own = {"organization_id": str(world["a"]["org"].id)}
+    assert client.get("/api/v1/reviews", params=own).status_code == 404
     assert client.get("/api/v1/locations").json() == []
 
 
@@ -154,7 +158,8 @@ def test_owners_and_managers_can_approve(db, world, role):
     response = client.post(f"/api/v1/reviews/drafts/{draft.id}/approve", json={"final_text": "Hi"})
     assert response.status_code == 202
     db.refresh(draft)
-    assert draft.status == DraftStatus.approved
+    # Manual reviews aren't on Google, so approving publishes the reply right away.
+    assert draft.status == DraftStatus.published
     assert draft.approved_by_id == user.id
 
 

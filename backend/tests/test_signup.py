@@ -62,7 +62,12 @@ def test_signup_creates_owner_and_signs_in(db):
     me = r.json()
     assert me["email"] == email
     assert me["organizations"] == [
-        {"id": me["organizations"][0]["id"], "name": "Café Example", "role": "owner"}
+        {
+            "id": me["organizations"][0]["id"],
+            "name": "Café Example",
+            "role": "owner",
+            "is_simulation": False,
+        }
     ]
     assert client.get("/api/v1/auth/me").json()["email"] == email
     # ...and can log in again with the password.

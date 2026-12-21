@@ -3,6 +3,7 @@ import uuid
 from pydantic import BaseModel, Field
 
 from app.models import Role
+from app.schemas.settings import NotificationPrefs
 
 
 class LoginIn(BaseModel):
@@ -15,6 +16,7 @@ class OrganizationMembershipOut(BaseModel):
     id: uuid.UUID
     name: str
     role: Role
+    is_simulation: bool = False
 
 
 class MeOut(BaseModel):
@@ -22,6 +24,12 @@ class MeOut(BaseModel):
     email: str
     full_name: str | None
     organizations: list[OrganizationMembershipOut]
+    notifications: NotificationPrefs = Field(default_factory=NotificationPrefs)
+
+
+class MePatch(BaseModel):
+    full_name: str | None = Field(default=None, min_length=1, max_length=200)
+    notifications: NotificationPrefs | None = None
 
 
 # Deliberately loose: one "@" and a dot in the domain.

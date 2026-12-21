@@ -4,24 +4,13 @@ import { useMemo, useState } from "react";
 
 import { BarList, ChartCard, LineChart, SENTIMENT_COLOR, Sparkline } from "@/components/dashboard/charts";
 import { Icon } from "@/components/dashboard/icons";
-import { locationName, useDashboard } from "@/components/dashboard/store";
-import { Badge, Button, cx, PageHeader, Panel, PanelHeader, Segmented, type BadgeTone } from "@/components/dashboard/ui";
-import { NOW } from "@/lib/demo/data";
-import {
-  between,
-  DAY,
-  downloadCsv,
-  monthly,
-  pct,
-  phraseCounts,
-  RANGES,
-  rangeDays,
-  summarize,
-  topicStats,
-  type RangeKey,
-} from "@/lib/demo/stats";
+import { locationName, useApi, useDashboard } from "@/components/dashboard/store";
+import { Badge, Button, cx, ErrorNote, LoadingBlocks, PageHeader, Panel, PanelHeader, Segmented, type BadgeTone } from "@/components/dashboard/ui";
+import type { Insights } from "@/lib/dashboard-api";
+import { bucketLabel, downloadCsv, pct, RANGES, type RangeKey } from "@/lib/format";
 
-function verdict(share: number): { label: string; tone: BadgeTone } {
+function verdict(share: number, mentions: number): { label: string; tone: BadgeTone } {
+  if (mentions < 5) return { label: "Too few to judge", tone: "neutral" };
   if (share >= 90) return { label: "Excellent", tone: "good" };
   if (share >= 75) return { label: "Good", tone: "info" };
   if (share >= 55) return { label: "Watch", tone: "warning" };
@@ -29,18 +18,15 @@ function verdict(share: number): { label: string; tone: BadgeTone } {
 }
 
 export function InsightsView() {
-  const { reviews, locations, locationId } = useDashboard();
+  const { locations, locationId, orgId, scope } = useDashboard();
   const [range, setRange] = useState<RangeKey>("90d");
-  const days = rangeDays(range);
-  const inRange = useMemo(() => between(reviews, NOW - days * DAY, NOW + 1), [reviews, days]);
-  const praise = useMemo(() => phraseCounts(inRange, "praise").slice(0, 10), [inRange]);
-  const complaints = useMemo(() => phraseCounts(inRange, "complaints").slice(0, 10), [inRange]);
-  const topics = useMemo(() => topicStats(reviews, days), [reviews, days]);
-  const months = useMemo(() => monthly(reviews), [reviews]);
-  const languages = summarizeLanguages(inRange);
+  const { data, error } = useApi<Insights>(orgId ? `/dashboard/insights${scope({ range })}` : null);
+  const months = useMemo(
+    () => (data ? data.months.items.map((m) => ({ ...m, label: bucketLabel(m.start, "month") })) : []),
+    [data],
+  );
 
-  return (
-    <div className="space-y-6">
+  const header = (
       <PageHeader
         title="Customer sentiment"
         highlight={locationName(locations, locationId)}
@@ -54,6 +40,15 @@ export function InsightsView() {
           />
         }
       />
+  );
+  if (!data) return <div className="space-y-6">{header}{error ? <ErrorNote message={error} /> : <LoadingBlocks tiles={0} />}</div>;
+  const { praise, complaints, topics, languages } = data;
+  const positiveShares = months.filter((m) => m.count).map((m) => pct(m.sentiment.positive, m.count));
+  const floor = Math.max(0, Math.min(60, Math.floor(Math.min(...positiveShares, 60) / 10) * 10));
+
+  return (
+    <div className="space-y-6">
+      {header}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <PhrasePanel
@@ -86,7 +81,7 @@ export function InsightsView() {
               onClick={() =>
                 downloadCsv("topics.csv", [
                   ["Topic", "Mentions", "Positive", "Neutral", "Negative", "Positive %", "Trend (pts)"],
-                  ...topics.map((t) => [t.topic, t.mentions, t.positive, t.neutral, t.negative, t.positiveShare.toFixed(0), t.trend.toFixed(1)]),
+                  ...topics.map((t) => [t.topic, t.mentions, t.positive, t.neutral, t.negative, t.positive_share.toFixed(0), t.trend === null ? "" : t.trend.toFixed(1)]),
                 ])
               }
             >
@@ -109,7 +104,7 @@ export function InsightsView() {
             </thead>
             <tbody className="tabular-nums">
               {topics.map((t) => {
-                const v = verdict(t.positiveShare);
+                const v = verdict(t.positive_share, t.mentions);
                 return (
                   <tr key={t.topic} className="border-t border-ink/5">
                     <td className="py-3 font-medium">{t.topic}</td>
@@ -123,12 +118,18 @@ export function InsightsView() {
                         )}
                       </div>
                     </td>
-                    <td className="py-3 text-right font-medium">{t.positiveShare.toFixed(0)}%</td>
+                    <td className="py-3 text-right font-medium">{t.positive_share.toFixed(0)}%</td>
                     <td className="py-3 text-right">
-                      <span className={cx("inline-flex items-center gap-1", Math.abs(t.trend) < 1 ? "text-ink/45" : t.trend > 0 ? "text-success" : "text-error")}>
-                        {Math.abs(t.trend) >= 1 && <Icon name={t.trend > 0 ? "trendUp" : "trendDown"} className="size-3.5" />}
-                        {Math.abs(t.trend) < 1 ? "Steady" : `${t.trend > 0 ? "+" : "−"}${Math.abs(t.trend).toFixed(0)} pts`}
-                      </span>
+                      {t.trend === null ? (
+                        <span className="text-ink/35" title="Too few mentions to compare">
+                          –
+                        </span>
+                      ) : (
+                        <span className={cx("inline-flex items-center gap-1", Math.abs(t.trend) < 1 ? "text-ink/45" : t.trend > 0 ? "text-success" : "text-error")}>
+                          {Math.abs(t.trend) >= 1 && <Icon name={t.trend > 0 ? "trendUp" : "trendDown"} className="size-3.5" />}
+                          {Math.abs(t.trend) < 1 ? "Steady" : `${t.trend > 0 ? "+" : "−"}${Math.abs(t.trend).toFixed(0)} pts`}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 pl-6">
                       <Sparkline values={t.weekly} className="h-7 w-28" />
@@ -156,13 +157,13 @@ export function InsightsView() {
         <ChartCard
           className="xl:col-span-2"
           title="Positive share by month"
-          description="Share of reviews with 4–5 stars, 2026"
+          description="Share of reviews with 4–5 stars, last 12 months"
           table={{ head: ["Month", "Positive share", "Reviews"], rows: months.map((m) => [m.label, `${pct(m.sentiment.positive, m.count).toFixed(1)}%`, m.count]) }}
         >
           <LineChart
             labels={months.map((m) => m.label)}
             series={[{ name: "Positive share", color: SENTIMENT_COLOR.positive, values: months.map((m) => (m.count ? pct(m.sentiment.positive, m.count) : null)) }]}
-            domain={[60, 100]}
+            domain={[floor, 100]}
             format={(n) => `${n.toFixed(0)}%`}
             reference={{ value: 85, label: "Goal" }}
             area
@@ -176,7 +177,7 @@ export function InsightsView() {
                 <div className="flex items-baseline justify-between text-sm">
                   <span className="font-medium">{l.label}</span>
                   <span className="text-ink/50 tabular-nums">
-                    {l.count} reviews · {l.rating.toFixed(2)} ★
+                    {l.count} reviews · {l.avg_rating.toFixed(2)} ★
                   </span>
                 </div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-brand/12">
@@ -192,17 +193,6 @@ export function InsightsView() {
   );
 }
 
-function summarizeLanguages(list: ReturnType<typeof useDashboard>["reviews"]) {
-  return (
-    [
-      { code: "de", label: "German" },
-      { code: "en", label: "English" },
-    ] as const
-  ).map((l) => {
-    const hits = list.filter((r) => r.language === l.code);
-    return { ...l, count: hits.length, share: pct(hits.length, list.length), rating: summarize(hits).avgRating };
-  });
-}
 
 function PhrasePanel({
   title,

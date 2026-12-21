@@ -2,7 +2,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Enum, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import DateTime, Enum, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -17,7 +17,8 @@ class ReviewStatus(enum.StrEnum):
     approved = "approved"
     published = "published"
     publish_failed = "publish_failed"
-    ignored = "ignored"
+    ignored = "ignored"  # a person decided no reply is needed
+    unanswered = "unanswered"  # older review that never got a reply (imported history)
 
 
 class DraftStatus(enum.StrEnum):
@@ -27,8 +28,15 @@ class DraftStatus(enum.StrEnum):
     published = "published"
 
 
+class ReplySource(enum.StrEnum):
+    ai = "ai"  # AI draft published unchanged
+    ai_edited = "ai_edited"  # AI draft edited before publishing
+    manual = "manual"  # written by a person
+
+
 class Review(IdMixin, TimestampMixin, Base):
     __tablename__ = "reviews"
+    __table_args__ = (Index("ix_reviews_location_created", "location_id", "review_created_at"),)
 
     location_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("locations.id", ondelete="CASCADE"), index=True
@@ -38,6 +46,8 @@ class Review(IdMixin, TimestampMixin, Base):
     reviewer_display_name: Mapped[str | None] = mapped_column(String(200))
     star_rating: Mapped[int] = mapped_column(Integer)
     comment: Mapped[str | None] = mapped_column(Text)
+    # English translation when the review is in another language (e.g. from Google).
+    translation: Mapped[str | None] = mapped_column(Text)
     language: Mapped[str | None] = mapped_column(String(8))
     review_created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     review_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -50,8 +60,14 @@ class Review(IdMixin, TimestampMixin, Base):
     # Analytics produced alongside the draft.
     sentiment: Mapped[float | None] = mapped_column(Float)  # -1..1
     topics: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    # Short phrases customers used: {"praise": [...], "complaints": [...]}.
+    phrases: Mapped[dict] = mapped_column(JSONB, default=dict)
 
+    # The reply visible on Google, however it was written.
     existing_reply: Mapped[str | None] = mapped_column(Text)
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reply_source: Mapped[ReplySource | None] = mapped_column(Enum(ReplySource, name="reply_source"))
+    replied_by: Mapped[str | None] = mapped_column(String(200))
 
     drafts: Mapped[list["ReplyDraft"]] = relationship(
         back_populates="review", order_by="ReplyDraft.created_at"
