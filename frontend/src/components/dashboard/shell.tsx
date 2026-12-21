@@ -5,8 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/home/logo";
-import { NOW, ORGANIZATION } from "@/lib/demo/data";
-import { queueCounts, relativeTime } from "@/lib/demo/stats";
+import { relativeTime } from "@/lib/format";
 
 import { Icon, type IconName } from "./icons";
 import { locationName, useDashboard } from "./store";
@@ -107,10 +106,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function Sidebar() {
   const pathname = usePathname();
-  const { reviews, alerts, me, locations, logOut } = useDashboard();
-  const q = queueCounts(reviews);
-  const counts = { needsReply: q.needsReply, drafted: q.drafted, alerts: alerts.filter((a) => !a.read).length };
-  const org = me?.organizations[0];
+  const { counts: c, alerts, me, org, locations, logOut } = useDashboard();
+  const counts = { needsReply: c.needs_reply, drafted: c.drafted, alerts: alerts.filter((a) => !a.read).length };
 
   return (
     <div className="dash-scroll flex h-full flex-col overflow-y-auto px-4 py-5">
@@ -118,15 +115,7 @@ function Sidebar() {
         <Logo />
       </div>
 
-      <div className="well mt-6 flex items-center gap-3 rounded-2xl p-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-action/40 to-action/10 text-brand-ink">
-          <Icon name="store" className="size-4.5" />
-        </span>
-        <span className="min-w-0 text-sm leading-tight">
-          <span className="block truncate font-medium">{org?.name ?? ORGANIZATION}</span>
-          <span className="text-ink/45">{locations.length} locations</span>
-        </span>
-      </div>
+      <OrganizationSwitcher locationCount={locations.length} />
 
       <nav aria-label="Dashboard" className="mt-6 space-y-6">
         {NAV.map((group) => (
@@ -161,17 +150,21 @@ function Sidebar() {
       </nav>
 
       <div className="mt-auto pt-6">
-        <div className="rounded-2xl border border-brand/20 bg-linear-to-br from-brand/12 to-transparent p-4">
-          <p className="flex items-center gap-2 text-sm font-medium text-brand">
-            <Icon name="sparkle" className="size-4" />
-            Demo data
-          </p>
-          <p className="mt-1 text-[13px] leading-relaxed text-ink/55">
-            Reviews and drafts are examples until Google is connected and the AI is live.
-          </p>
-        </div>
+        {org && (org.is_simulation || !org.ai_connected) && (
+          <div className="rounded-2xl border border-brand/20 bg-linear-to-br from-brand/12 to-transparent p-4">
+            <p className="flex items-center gap-2 text-sm font-medium text-brand">
+              <Icon name="sparkle" className="size-4" />
+              {org.is_simulation ? "Simulation data" : "Template drafts"}
+            </p>
+            <p className="mt-1 text-[13px] leading-relaxed text-ink/55">
+              {org.is_simulation
+                ? "Real public Google reviews from Hawaiʻi, with made-up business names. Replies are never sent to Google."
+                : "Drafts are written from templates until the AI model is connected."}
+            </p>
+          </div>
+        )}
         <div className="mt-4 flex items-center gap-3 rounded-2xl px-2 py-2">
-          <Avatar name={me?.full_name ?? me?.email ?? "Demo Owner"} size="sm" />
+          <Avatar name={me?.full_name ?? me?.email ?? "?"} size="sm" />
           <span className="min-w-0 flex-1 text-sm leading-tight">
             <span className="block truncate font-medium">{me?.full_name ?? me?.email ?? "…"}</span>
             <span className="text-ink/45 capitalize">{org?.role ?? "member"}</span>
@@ -179,6 +172,68 @@ function Sidebar() {
           <Button variant="ghost" size="icon" icon="logout" aria-label="Log out" onClick={logOut} className="size-9" />
         </div>
       </div>
+    </div>
+  );
+}
+
+function OrganizationSwitcher({ locationCount }: { locationCount: number }) {
+  const { me, org, orgId, setOrgId } = useDashboard();
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss<HTMLDivElement>(open, () => setOpen(false));
+  const orgs = me?.organizations ?? [];
+  const name = org?.name ?? orgs.find((o) => o.id === orgId)?.name ?? "…";
+  const many = orgs.length > 1;
+  const card = (
+    <>
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-action/40 to-action/10 text-brand-ink">
+        <Icon name="store" className="size-4.5" />
+      </span>
+      <span className="min-w-0 flex-1 text-left text-sm leading-tight">
+        <span className="block truncate font-medium">{name}</span>
+        <span className="text-ink/45">
+          {locationCount} {locationCount === 1 ? "location" : "locations"}
+        </span>
+      </span>
+    </>
+  );
+  if (!many) return <div className="well mt-6 flex items-center gap-3 rounded-2xl p-3">{card}</div>;
+  return (
+    <div ref={ref} className="relative mt-6">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="well flex w-full items-center gap-3 rounded-2xl p-3 transition hover:border-ink/15 focus-visible:outline-2 focus-visible:outline-brand"
+      >
+        {card}
+        <Icon name="chevronDown" className={cx("size-4 shrink-0 text-ink/50 transition", open && "rotate-180")} />
+      </button>
+      {open && (
+        <ul role="listbox" aria-label="Organization" className="popover animate-fade-up absolute top-[calc(100%+8px)] right-0 left-0 z-40 rounded-2xl p-1.5">
+          {orgs.map((o) => (
+            <li key={o.id} role="option" aria-selected={o.id === orgId}>
+              <button
+                type="button"
+                onClick={() => {
+                  setOrgId(o.id);
+                  setOpen(false);
+                }}
+                className={cx("flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm transition", o.id === orgId ? "bg-ink/8" : "hover:bg-ink/5")}
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{o.name}</span>
+                  <span className="text-[12px] text-ink/45 capitalize">
+                    {o.role}
+                    {o.is_simulation && " · simulation"}
+                  </span>
+                </span>
+                {o.id === orgId && <Icon name="check" className="size-4 text-brand" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -222,13 +277,16 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
 }
 
 function LocationSwitcher() {
-  const { locations, locationId, setLocationId, allReviews } = useDashboard();
+  const { locations, locationId, setLocationId } = useDashboard();
   const [open, setOpen] = useState(false);
   const ref = useDismiss<HTMLDivElement>(open, () => setOpen(false));
-  const waiting = (id: string) =>
-    queueCounts(id === "all" ? allReviews : allReviews.filter((r) => r.locationId === id)).needsReply;
+  const total = locations.reduce((n, l) => n + l.waiting, 0);
+  const waiting = (id: string) => (id === "all" ? total : (locations.find((l) => l.id === id)?.waiting ?? 0));
   const current = locations.find((l) => l.id === locationId);
-  const options = [{ id: "all", name: "All locations", city: `${locations.length} shops` }, ...locations];
+  const options = [
+    { id: "all", name: "All locations", city: `${locations.length} ${locations.length === 1 ? "location" : "locations"}` },
+    ...locations,
+  ];
 
   return (
     <div ref={ref} className="relative min-w-0">
@@ -295,7 +353,7 @@ function NotificationBell() {
   const [open, setOpen] = useState(false);
   const ref = useDismiss<HTMLDivElement>(open, () => setOpen(false));
   const unread = alerts.filter((a) => !a.read);
-  const latest = [...alerts].sort((a, b) => a.hoursAgo - b.hoursAgo).slice(0, 5);
+  const latest = alerts.slice(0, 6);
 
   return (
     <div ref={ref} className="relative">
@@ -324,6 +382,7 @@ function NotificationBell() {
             )}
           </div>
           <ul className="dash-scroll max-h-96 overflow-y-auto p-1.5">
+            {latest.length === 0 && <li className="px-3 py-8 text-center text-sm text-ink/45">Nothing needs your attention.</li>}
             {latest.map((a) => (
               <li key={a.id}>
                 <Link
@@ -339,7 +398,7 @@ function NotificationBell() {
                   </span>
                   <span className="min-w-0 flex-1 text-sm leading-snug">
                     <span className={cx("block", a.read ? "text-ink/70" : "font-medium")}>{a.title}</span>
-                    <span className="text-[12px] text-ink/40">{relativeTime(NOW - a.hoursAgo * 3_600_000)}</span>
+                    <span className="text-[12px] text-ink/40">{relativeTime(a.created_at)}</span>
                   </span>
                   {!a.read && <span aria-label="Unread" className="mt-1.5 size-2 shrink-0 rounded-full bg-action" />}
                 </Link>

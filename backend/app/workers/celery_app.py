@@ -18,6 +18,10 @@ celery_app.conf.update(
             "task": "app.workers.tasks.poll_all_locations",
             "schedule": settings.review_poll_interval_seconds,
         },
+        "scan-alerts": {
+            "task": "app.workers.tasks.scan_alerts",
+            "schedule": 6 * 3600,
+        },
     },
 )
 celery_app.autodiscover_tasks(["app.workers"])

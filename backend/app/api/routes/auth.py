@@ -12,7 +12,8 @@ from app.api.deps import CurrentUser, DbSession
 from app.core import security
 from app.core.config import get_settings
 from app.models import Membership, Organization, Role, User
-from app.schemas.auth import LoginIn, MeOut, OrganizationMembershipOut, SignupIn
+from app.schemas.auth import LoginIn, MeOut, MePatch, OrganizationMembershipOut, SignupIn
+from app.schemas.settings import NotificationPrefs
 from app.services import google_login
 
 log = logging.getLogger(__name__)
@@ -35,9 +36,17 @@ def _me(db: Session, user: User) -> MeOut:
         email=user.email,
         full_name=user.full_name,
         organizations=[
-            OrganizationMembershipOut(id=m.organization.id, name=m.organization.name, role=m.role)
+            OrganizationMembershipOut(
+                id=m.organization.id,
+                name=m.organization.name,
+                role=m.role,
+                is_simulation=m.organization.is_simulation,
+            )
             for m in memberships
         ],
+        notifications=NotificationPrefs.model_validate(
+            (user.preferences or {}).get("notifications", {})
+        ),
     )
 
 
@@ -124,6 +133,19 @@ def logout() -> Response:
 
 @router.get("/me", response_model=MeOut)
 def me(user: CurrentUser, db: DbSession):
+    return _me(db, user)
+
+
+@router.patch("/me", response_model=MeOut)
+def update_me(body: MePatch, user: CurrentUser, db: DbSession):
+    if body.full_name is not None:
+        user.full_name = body.full_name.strip()
+    if body.notifications is not None:
+        user.preferences = {
+            **(user.preferences or {}),
+            "notifications": body.notifications.model_dump(),
+        }
+    db.commit()
     return _me(db, user)
 
 

@@ -45,7 +45,13 @@ export interface Me {
   id: string;
   email: string;
   full_name: string | null;
-  organizations: { id: string; name: string; role: Role }[];
+  organizations: { id: string; name: string; role: Role; is_simulation: boolean }[];
+  notifications: {
+    weekly_summary: boolean;
+    monthly_report: boolean;
+    instant_negative: boolean;
+    report_recipients: string[];
+  };
 }
 
 export class ApiError extends Error {

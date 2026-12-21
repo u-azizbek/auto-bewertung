@@ -5,13 +5,16 @@ import { useEffect, useMemo, useState } from "react";
 import { Icon, Stars } from "@/components/dashboard/icons";
 import { CONFIDENCE } from "@/components/dashboard/review-bits";
 import { ReviewCard } from "@/components/dashboard/review-card";
-import { locationName, useDashboard } from "@/components/dashboard/store";
-import { Avatar, Badge, Button, ButtonLink, cx, EmptyState, Modal, PageHeader, Panel } from "@/components/dashboard/ui";
-import { relativeTime } from "@/lib/demo/stats";
+import { locationName, useApi, useDashboard } from "@/components/dashboard/store";
+import { Avatar, Badge, Button, ButtonLink, cx, EmptyState, ErrorNote, LoadingBlocks, Modal, PageHeader, Panel } from "@/components/dashboard/ui";
+import { toReview, type ReviewPage } from "@/lib/dashboard-api";
+import { relativeTime } from "@/lib/format";
 
 export function ApprovalsView() {
-  const { reviews, locations, locationId, approve } = useDashboard();
-  const drafts = useMemo(() => reviews.filter((r) => r.status === "drafted"), [reviews]);
+  const { locations, locationId, approveMany, orgId, scope, canPublish } = useDashboard();
+  // Oldest first: the longest-waiting customer gets an answer first.
+  const { data, error } = useApi<ReviewPage>(orgId ? `/reviews${scope({ tab: "drafted", sort: "oldest", limit: 100 })}` : null);
+  const drafts = useMemo(() => (data?.items ?? []).map(toReview).filter((r) => r.draft), [data]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [confirm, setConfirm] = useState<"selected" | "high" | null>(null);
@@ -38,10 +41,9 @@ export function ApprovalsView() {
     return () => window.removeEventListener("keydown", onKey);
   }, [drafts, index]);
 
-  const bulkApprove = (list: typeof drafts) => {
-    for (const d of list) approve(d.id, d.draft!.text);
-    setChecked(new Set());
+  const bulkApprove = async (list: typeof drafts) => {
     setConfirm(null);
+    if (await approveMany(list.map((d) => d.draft!.id))) setChecked(new Set());
   };
   const toApprove = confirm === "selected" ? checkedDrafts : highConfidence;
 
@@ -52,6 +54,7 @@ export function ApprovalsView() {
         highlight={locationName(locations, locationId)}
         description="AI drafts waiting for a person to approve. Nothing is published until you do."
         actions={
+          canPublish &&
           highConfidence.length > 0 && (
             <Button variant="primary" size="sm" icon="check" onClick={() => setConfirm("high")}>
               Approve all high-confidence ({highConfidence.length})
@@ -60,7 +63,9 @@ export function ApprovalsView() {
         }
       />
 
-      {drafts.length === 0 ? (
+      {!data ? (
+        error ? <ErrorNote message={error} /> : <LoadingBlocks tiles={0} rows={2} />
+      ) : drafts.length === 0 ? (
         <Panel>
           <EmptyState
             icon="check"
@@ -89,7 +94,7 @@ export function ApprovalsView() {
                 />
                 {checkedDrafts.length ? `${checkedDrafts.length} selected` : `${drafts.length} waiting`}
               </label>
-              {checkedDrafts.length > 0 ? (
+              {canPublish && checkedDrafts.length > 0 ? (
                 <Button size="sm" variant="brand" icon="check" onClick={() => setConfirm("selected")}>
                   Approve selected
                 </Button>
@@ -129,7 +134,7 @@ export function ApprovalsView() {
                         <span className="block truncate text-[12px] text-ink/45">
                           {locationName(locations, d.locationId)} · {relativeTime(d.createdAt)}
                         </span>
-                        <span className="mt-1 line-clamp-2 text-[13px] leading-snug text-ink/65">{d.text}</span>
+                        <span className="mt-1 line-clamp-2 text-[13px] leading-snug text-ink/65">{d.translation ?? d.text}</span>
                         <span className="mt-1.5 flex gap-1.5">
                           <Badge tone={conf.tone}>{conf.label.replace(" confidence", "")}</Badge>
                           {d.draft!.flags.length > 0 && (

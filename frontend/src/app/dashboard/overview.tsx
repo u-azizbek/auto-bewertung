@@ -6,38 +6,25 @@ import { useMemo, useState } from "react";
 import { BarList, ChartCard, ColumnChart, Legend, SegmentedBar, SENTIMENT_COLOR, Sparkline } from "@/components/dashboard/charts";
 import { Icon, Stars } from "@/components/dashboard/icons";
 import { SentimentBadge, StatusBadge } from "@/components/dashboard/review-bits";
-import { locationName, useDashboard } from "@/components/dashboard/store";
+import { locationName, useApi, useDashboard } from "@/components/dashboard/store";
 import {
   Avatar,
   ButtonLink,
   cx,
   Delta,
+  EmptyState,
+  ErrorNote,
+  LoadingBlocks,
   Meter,
+  num,
   PageHeader,
   Panel,
   PanelHeader,
   Segmented,
   StatTile,
 } from "@/components/dashboard/ui";
-import {
-  averageRating,
-  between,
-  buckets,
-  DAY,
-  compare,
-  formatHours,
-  formatNumber,
-  pct,
-  phraseCounts,
-  queueCounts,
-  RANGES,
-  rangeDays,
-  ratingDistribution,
-  relativeTime,
-  summarize,
-  type RangeKey,
-} from "@/lib/demo/stats";
-import { NOW } from "@/lib/demo/data";
+import { toReview, type Overview as OverviewData, type PhraseCount, type ReviewPage, type Summary } from "@/lib/dashboard-api";
+import { bucketLabel, formatHours, formatNumber, pct, RANGES, relativeTime, type RangeKey } from "@/lib/format";
 
 const SENTIMENT_SERIES = [
   { name: "Positive", color: SENTIMENT_COLOR.positive },
@@ -46,35 +33,66 @@ const SENTIMENT_SERIES = [
 ];
 
 export function Overview() {
-  const { reviews, allReviews, locations, locationId, setLocationId, me } = useDashboard();
+  const { locations, locationId, setLocationId, me, orgId, scope } = useDashboard();
   const [range, setRange] = useState<RangeKey>("30d");
-  const days = rangeDays(range);
   const rangeLabel = RANGES.find((r) => r.key === range)!.label.toLowerCase();
-
-  const { current, previous } = useMemo(() => compare(reviews, days), [reviews, days]);
-  const series = useMemo(() => buckets(reviews, days), [reviews, days]);
-  const queue = queueCounts(reviews);
-  const lifetimeRating = averageRating(reviews);
-  const inRange = useMemo(() => between(reviews, NOW - days * DAY, NOW + 1), [reviews, days]);
+  const { data, error } = useApi<OverviewData>(orgId ? `/dashboard/overview${scope({ range })}` : null);
   const firstName = me?.full_name?.split(" ")[0];
+  const series = useMemo(
+    () => (data ? data.series.items.map((b) => ({ ...b, label: bucketLabel(b.start, data.series.unit) })) : []),
+    [data],
+  );
+
+  const header = (
+    <PageHeader
+      title={firstName ? `Welcome back, ${firstName}` : "Overview"}
+      highlight={locationName(locations, locationId)}
+      description="How your reviews and replies are doing, and what needs your attention."
+      actions={
+        <Segmented
+          label="Date range"
+          value={range}
+          onChange={setRange}
+          options={RANGES.map((r) => ({ value: r.key, label: r.key === "12m" ? "12 months" : r.label.replace("Last ", "") }))}
+        />
+      }
+    />
+  );
+  if (!data) {
+    return (
+      <div className="space-y-6">
+        {header}
+        {error ? <ErrorNote message={error} /> : <LoadingBlocks />}
+      </div>
+    );
+  }
+  if (data.lifetime.count === 0) {
+    return (
+      <div className="space-y-6">
+        {header}
+        <Panel>
+          <EmptyState
+            icon="inbox"
+            title="No reviews yet"
+            body="Once a location is connected to Google, its reviews, drafts and statistics appear here."
+            action={
+              <ButtonLink href="/dashboard/locations" variant="primary" icon="pin">
+                Set up locations
+              </ButtonLink>
+            }
+          />
+        </Panel>
+      </div>
+    );
+  }
+  const { current, previous, queue } = data;
+  const lifetimeRating = num(data.lifetime.avg_rating);
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={firstName ? `Welcome back, ${firstName}` : "Overview"}
-        highlight={locationName(locations, locationId)}
-        description="How your reviews and replies are doing, and what needs your attention."
-        actions={
-          <Segmented
-            label="Date range"
-            value={range}
-            onChange={setRange}
-            options={RANGES.map((r) => ({ value: r.key, label: r.key === "12m" ? "12 months" : r.label.replace("Last ", "") }))}
-          />
-        }
-      />
+      {header}
 
-      {queue.needsReply > 0 && (
+      {queue.needs_reply > 0 && (
         <Panel className="relative overflow-hidden border-action/20 p-5 sm:p-6">
           <div aria-hidden className="glow-action absolute -top-24 -right-16 size-80" />
           <div className="relative flex flex-wrap items-center gap-5">
@@ -83,20 +101,30 @@ export function Overview() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-lg font-medium">
-                {queue.needsReply} {queue.needsReply === 1 ? "review needs" : "reviews need"} a reply
+                {queue.needs_reply} {queue.needs_reply === 1 ? "review needs" : "reviews need"} a reply
               </p>
               <p className="mt-0.5 text-[15px] text-ink/55">
-                {queue.drafted} AI drafts are ready to approve, {queue.manual} need a person to write the reply
-                {queue.processing > 0 && `, ${queue.processing} still being drafted`}.
+                {[
+                  queue.drafted > 0 && `${queue.drafted} ${queue.drafted === 1 ? "draft is" : "drafts are"} ready to approve`,
+                  queue.manual > 0 && `${queue.manual} ${queue.manual === 1 ? "needs" : "need"} a person to write the reply`,
+                  queue.processing > 0 && `${queue.processing} still being drafted`,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+                .
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <ButtonLink href="/dashboard/inbox?filter=needs_manual" variant="secondary" size="md">
-                Answer manually
-              </ButtonLink>
-              <ButtonLink href="/dashboard/approvals" variant="primary" size="md" icon="check">
-                Review {queue.drafted} drafts
-              </ButtonLink>
+              {queue.manual > 0 && (
+                <ButtonLink href="/dashboard/inbox?filter=needs_manual" variant={queue.drafted ? "secondary" : "primary"} size="md">
+                  Answer manually
+                </ButtonLink>
+              )}
+              {queue.drafted > 0 && (
+                <ButtonLink href="/dashboard/approvals" variant="primary" size="md" icon="check">
+                  Review {queue.drafted} {queue.drafted === 1 ? "draft" : "drafts"}
+                </ButtonLink>
+              )}
             </div>
           </div>
         </Panel>
@@ -108,39 +136,39 @@ export function Overview() {
           value={lifetimeRating.toFixed(1)}
           unit="/ 5"
           icon="star"
-          footer={<Delta value={current.avgRating - previous.avgRating} digits={2} label={`${rangeLabel}, vs before`} />}
+          footer={<Delta value={num(current.avg_rating) - num(previous.avg_rating)} digits={2} label={`${rangeLabel}, vs before`} />}
         >
           <div className="flex items-center gap-2">
             <Stars value={lifetimeRating} />
-            <span className="text-[13px] text-ink/45">{formatNumber(reviews.length)} reviews</span>
+            <span className="text-[13px] text-ink/45">{formatNumber(data.lifetime.count)} reviews in total</span>
           </div>
         </StatTile>
         <StatTile
           label="Response rate"
-          value={current.responseRate.toFixed(0)}
+          value={current.response_rate.toFixed(0)}
           unit="%"
           icon="message"
           tone="good"
-          footer={<Delta value={current.responseRate - previous.responseRate} suffix=" pts" label="vs previous period" />}
+          footer={<Delta value={current.response_rate - previous.response_rate} suffix=" pts" label="vs previous period" />}
         >
-          <Meter value={current.responseRate} tone="good" label="Response rate" />
+          <Meter value={current.response_rate} tone="good" label="Response rate" />
         </StatTile>
         <StatTile
-          label="Average response time"
-          value={formatHours(current.avgResponseHours).split(" ")[0]}
-          unit={formatHours(current.avgResponseHours).split(" ")[1]}
+          label="Median response time"
+          value={formatHours(current.median_response_hours).split(" ")[0]}
+          unit={formatHours(current.median_response_hours).split(" ")[1]}
           icon="clock"
           tone="warning"
           footer={
             <Delta
-              value={current.avgResponseHours - previous.avgResponseHours}
+              value={num(current.median_response_hours) - num(previous.median_response_hours)}
               suffix=" h"
               goodWhenUp={false}
               label="vs previous period"
             />
           }
         >
-          <p className="text-[13px] text-ink/45">From new review to published reply</p>
+          <p className="text-[13px] text-ink/45">From new review to published reply, for reviews {rangeLabel}</p>
         </StatTile>
         <StatTile
           label={`New reviews, ${rangeLabel}`}
@@ -157,7 +185,7 @@ export function Overview() {
         <ChartCard
           className="xl:col-span-2"
           title="Review volume"
-          description={`New reviews per ${days <= 30 ? "day" : days <= 90 ? "week" : "month"}, by sentiment`}
+          description={`New reviews per ${data.series.unit}, by sentiment`}
           legend={<Legend series={SENTIMENT_SERIES} />}
           table={{
             head: ["Period", "Positive", "Neutral", "Negative", "Total"],
@@ -170,17 +198,17 @@ export function Overview() {
             height={260}
           />
         </ChartCard>
-        <SentimentPanel reviews={inRange} rangeLabel={rangeLabel} />
+        <SentimentPanel summary={current} rangeLabel={rangeLabel} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <ChartCard
           title="Rating breakdown"
           description={`Stars given, ${rangeLabel}`}
-          table={{ head: ["Stars", "Reviews"], rows: ratingDistribution(inRange).map((d) => [`${d.stars} stars`, d.count]) }}
+          table={{ head: ["Stars", "Reviews"], rows: data.rating_distribution.map((d) => [`${d.stars} stars`, d.count]) }}
         >
           <BarList
-            rows={ratingDistribution(inRange).map((d) => ({
+            rows={data.rating_distribution.map((d) => ({
               key: String(d.stars),
               label: (
                 <span className="flex items-center gap-1.5">
@@ -193,14 +221,17 @@ export function Overview() {
             }))}
           />
         </ChartCard>
-        <TopPhrases reviews={inRange} />
+        <TopPhrases phrases={data.phrases} />
         <LocationTable
           className="lg:col-span-2 xl:col-span-1"
-          rows={locations.map((l) => {
-            const list = allReviews.filter((r) => r.locationId === l.id);
-            const s = summarize(between(list, NOW - days * DAY, NOW + 1));
-            return { id: l.id, name: l.name, city: l.city, rating: averageRating(list), waiting: queueCounts(list).needsReply, responseRate: s.responseRate };
-          })}
+          rows={data.locations.map((l) => ({
+            id: l.id,
+            name: l.name,
+            city: l.city ?? "",
+            rating: num(l.rating),
+            waiting: l.waiting,
+            responseRate: l.response_rate,
+          }))}
           selected={locationId}
           onSelect={setLocationId}
         />
@@ -211,8 +242,8 @@ export function Overview() {
   );
 }
 
-function SentimentPanel({ reviews, rangeLabel }: { reviews: ReturnType<typeof useDashboard>["reviews"]; rangeLabel: string }) {
-  const s = summarize(reviews).sentiment;
+function SentimentPanel({ summary, rangeLabel }: { summary: Summary; rangeLabel: string }) {
+  const s = summary.sentiment;
   const total = s.positive + s.neutral + s.negative;
   const parts = [
     { name: "Positive", value: s.positive, color: SENTIMENT_COLOR.positive },
@@ -248,9 +279,9 @@ function SentimentPanel({ reviews, rangeLabel }: { reviews: ReturnType<typeof us
   );
 }
 
-function TopPhrases({ reviews }: { reviews: ReturnType<typeof useDashboard>["reviews"] }) {
+function TopPhrases({ phrases }: { phrases: { praise: PhraseCount[]; complaints: PhraseCount[] } }) {
   const [kind, setKind] = useState<"praise" | "complaints">("praise");
-  const rows = phraseCounts(reviews, kind).slice(0, 6);
+  const rows = phrases[kind].slice(0, 6);
   return (
     <ChartCard
       title="What customers mention"
@@ -315,13 +346,13 @@ function LocationTable({
               >
                 <td className="py-2.5 pr-2">
                   <button type="button" className="text-left focus-visible:outline-2 focus-visible:outline-brand" aria-pressed={selected === r.id}>
-                    <span className="block font-medium">{r.name.replace("Bäckerei ", "")}</span>
+                    <span className="block font-medium">{r.name}</span>
                     <span className="text-[12px] text-ink/45">{r.city}</span>
                   </button>
                 </td>
                 <td className="py-2.5 text-right">
                   <span className="inline-flex items-center gap-1">
-                    {r.rating.toFixed(2)}
+                    {Number.isFinite(r.rating) ? r.rating.toFixed(2) : "–"}
                     <Icon name="star" className="size-3 text-warning" />
                   </span>
                 </td>
@@ -338,9 +369,12 @@ function LocationTable({
 }
 
 function LatestFeedback() {
-  const { reviews, locations } = useDashboard();
+  const { locations, orgId, scope } = useDashboard();
   const [tab, setTab] = useState<"all" | "positive" | "negative">("all");
-  const list = reviews.filter((r) => tab === "all" || r.sentiment === tab).slice(0, 6);
+  const { data } = useApi<ReviewPage>(
+    orgId ? `/reviews${scope({ limit: 6, sentiment: tab === "all" ? null : tab, written: 1 })}` : null,
+  );
+  const list = (data?.items ?? []).map(toReview);
   return (
     <Panel className="p-5 sm:p-6">
       <PanelHeader
@@ -382,7 +416,7 @@ function LatestFeedback() {
                 <p className="text-[13px] text-ink/45">
                   {locationName(locations, r.locationId)} · {relativeTime(r.createdAt)}
                 </p>
-                <p className="mt-2 line-clamp-2 text-[15px] leading-relaxed text-ink/80">{r.text}</p>
+                <p className="mt-2 line-clamp-2 text-[15px] leading-relaxed text-ink/80">{r.translation ?? r.text}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   <StatusBadge status={r.status} />
                   <SentimentBadge sentiment={r.sentiment} />

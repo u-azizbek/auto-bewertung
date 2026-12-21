@@ -3,10 +3,11 @@
 import { useState } from "react";
 
 import { Icon } from "@/components/dashboard/icons";
-import { useDashboard } from "@/components/dashboard/store";
-import { Avatar, Badge, Button, ButtonLink, cx, INPUT, Meter, Modal, PageHeader, Panel, PanelHeader, Select, Toggle, type BadgeTone } from "@/components/dashboard/ui";
-import { ORGANIZATION, TEAM } from "@/lib/demo/data";
+import { useApi, useDashboard } from "@/components/dashboard/store";
+import { Avatar, Badge, Button, ButtonLink, cx, INPUT, Modal, PageHeader, Panel, PanelHeader, Spinner, Toggle, type BadgeTone } from "@/components/dashboard/ui";
 import type { Role } from "@/lib/api";
+import { send, type Member } from "@/lib/dashboard-api";
+import { formatDate } from "@/lib/format";
 
 const ROLE: Record<Role, { tone: BadgeTone; hint: string }> = {
   owner: { tone: "action", hint: "Everything, including billing and team" },
@@ -16,14 +17,21 @@ const ROLE: Record<Role, { tone: BadgeTone; hint: string }> = {
 };
 
 export function AccountView() {
-  const { me, toast, logOut, locations } = useDashboard();
-  const org = me?.organizations[0];
-  const role = (org?.role ?? "owner") as Role;
+  const { me, logOut, locations, org, orgId, updateMe, act } = useDashboard();
+  const role = (org?.role ?? me?.organizations.find((o) => o.id === orgId)?.role ?? "viewer") as Role;
   const [name, setName] = useState<string | null>(null);
+  const [orgName, setOrgName] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
-  const [inviteRole, setInviteRole] = useState<Role>("agent");
-  const [notify, setNotify] = useState({ negative: true, digest: true, product: false });
+  const [saving, setSaving] = useState<"profile" | "org" | "notify" | null>(null);
+  const { data: team } = useApi<Member[]>(orgId ? `/organizations/${orgId}/members` : null);
   const displayName = name ?? me?.full_name ?? "";
+  const notify = me?.notifications;
+  const setNotify = async (patch: Partial<NonNullable<typeof notify>>) => {
+    if (!notify) return;
+    setSaving("notify");
+    await updateMe({ notifications: { ...notify, ...patch } });
+    setSaving(null);
+  };
 
   return (
     <div className="space-y-6">
@@ -47,21 +55,24 @@ export function AccountView() {
             </div>
             <form
               className="mt-6 grid gap-4 sm:grid-cols-2"
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                toast("Profile saved");
+                setSaving("profile");
+                if (await updateMe({ full_name: displayName.trim() })) setName(null);
+                setSaving(null);
               }}
             >
               <label className="space-y-2">
                 <span className="block text-[15px] font-medium text-ink/90">Full name</span>
-                <input value={displayName} onChange={(e) => setName(e.target.value)} className={INPUT} />
+                <input value={displayName} maxLength={200} onChange={(e) => setName(e.target.value)} className={INPUT} />
               </label>
               <label className="space-y-2">
                 <span className="block text-[15px] font-medium text-ink/90">Email</span>
                 <input value={me?.email ?? ""} readOnly className={cx(INPUT, "text-ink/50")} />
               </label>
               <div className="flex justify-end sm:col-span-2">
-                <Button type="submit" variant="brand" size="sm" disabled={name === null}>
+                <Button type="submit" variant="brand" size="sm" disabled={name === null || name.trim() === (me?.full_name ?? "") || saving === "profile"}>
+                  {saving === "profile" && <Spinner />}
                   Save profile
                 </Button>
               </div>
@@ -71,12 +82,14 @@ export function AccountView() {
           <Panel className="p-5 sm:p-6">
             <PanelHeader
               title="Team"
-              description={`${TEAM.length} people in ${org?.name ?? ORGANIZATION}`}
+              description={team ? `${team.length} ${team.length === 1 ? "person" : "people"} in ${org?.name ?? "your organization"}` : "Loading…"}
               icon="users"
               action={
-                <Button size="sm" variant="brand" icon="plus" onClick={() => setInviting(true)}>
-                  Invite
-                </Button>
+                (role === "owner" || role === "manager") && (
+                  <Button size="sm" variant="brand" icon="plus" onClick={() => setInviting(true)}>
+                    Invite
+                  </Button>
+                )
               }
             />
             <div className="dash-scroll mt-5 overflow-x-auto">
@@ -85,18 +98,20 @@ export function AccountView() {
                   <tr>
                     <th scope="col" className="pb-3 font-medium">Person</th>
                     <th scope="col" className="pb-3 font-medium">Role</th>
-                    <th scope="col" className="pb-3 font-medium">Locations</th>
-                    <th scope="col" className="pb-3 text-right font-medium">Last active</th>
+                    <th scope="col" className="pb-3 text-right font-medium">Member since</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {TEAM.map((m) => (
-                    <tr key={m.email} className="border-t border-ink/5">
+                  {(team ?? []).map((m) => (
+                    <tr key={m.user_id} className="border-t border-ink/5">
                       <td className="py-3">
                         <span className="flex items-center gap-3">
-                          <Avatar name={m.name} size="sm" />
+                          <Avatar name={m.full_name || m.email} size="sm" />
                           <span className="min-w-0">
-                            <span className="block font-medium">{m.name}</span>
+                            <span className="block font-medium">
+                              {m.full_name || m.email.split("@")[0]}
+                              {m.user_id === me?.id && <span className="ml-1.5 text-[12px] font-normal text-ink/40">you</span>}
+                            </span>
                             <span className="block truncate text-[12px] text-ink/45">{m.email}</span>
                           </span>
                         </span>
@@ -104,8 +119,7 @@ export function AccountView() {
                       <td className="py-3">
                         <Badge tone={ROLE[m.role].tone}>{m.role[0].toUpperCase() + m.role.slice(1)}</Badge>
                       </td>
-                      <td className="py-3 text-ink/65">{m.locations}</td>
-                      <td className="py-3 text-right text-ink/45">{m.lastActive}</td>
+                      <td className="py-3 text-right text-ink/45">{formatDate(m.joined_at, true)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -122,41 +136,66 @@ export function AccountView() {
           </Panel>
 
           <Panel className="p-5 sm:p-6">
-            <PanelHeader title="Email notifications" icon="mail" />
-            <div className="mt-6 space-y-5">
-              <Toggle checked={notify.negative} onChange={(v) => setNotify((n) => ({ ...n, negative: v }))} label="New 1–2 star reviews" description="Right away, for locations you look after" />
-              <Toggle checked={notify.digest} onChange={(v) => setNotify((n) => ({ ...n, digest: v }))} label="Daily digest" description="At 08:00: drafts waiting for you and replies published yesterday" />
-              <Toggle checked={notify.product} onChange={(v) => setNotify((n) => ({ ...n, product: v }))} label="Product updates" description="New features, about once a month" />
-            </div>
+            <PanelHeader title="Email notifications" description="Saved to your account. Emails start once an email provider is connected." icon="mail" />
+            {notify && (
+              <div className="mt-6 space-y-5">
+                <Toggle checked={notify.instant_negative} disabled={saving === "notify"} onChange={(v) => setNotify({ instant_negative: v })} label="New 1–2 star reviews" description="Right away, so someone can respond the same day" />
+                <Toggle checked={notify.weekly_summary} disabled={saving === "notify"} onChange={(v) => setNotify({ weekly_summary: v })} label="Weekly digest" description="Every Monday at 08:00: new reviews, replies and open items" />
+                <Toggle checked={notify.monthly_report} disabled={saving === "notify"} onChange={(v) => setNotify({ monthly_report: v })} label="Monthly report" description="On the 1st: the full summary for the month before" />
+              </div>
+            )}
           </Panel>
         </div>
 
         <div className="space-y-4 xl:sticky xl:top-[92px]">
           <Panel className="p-5 sm:p-6">
             <PanelHeader title="Organization" icon="store" />
+            {role === "owner" && org ? (
+              <form
+                className="mt-5 flex gap-2"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const next = (orgName ?? org.name).trim();
+                  if (!next || next === org.name) return;
+                  setSaving("org");
+                  if (await act(() => send("PATCH", `/organizations/${org.id}`, { name: next }), "Organization renamed")) setOrgName(null);
+                  setSaving(null);
+                }}
+              >
+                <input aria-label="Organization name" value={orgName ?? org.name} maxLength={200} onChange={(e) => setOrgName(e.target.value)} className={cx(INPUT, "h-10 text-sm")} />
+                <Button type="submit" size="sm" className="h-10" disabled={orgName === null || !orgName.trim() || orgName.trim() === org.name || saving === "org"}>
+                  Save
+                </Button>
+              </form>
+            ) : (
+              <p className="mt-5 font-medium">{org?.name ?? "…"}</p>
+            )}
             <dl className="mt-5 space-y-3 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt className="text-ink/50">Name</dt>
-                <dd className="font-medium">{org?.name ?? ORGANIZATION}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
+              <div className="flex items-center justify-between gap-3">
                 <dt className="text-ink/50">Plan</dt>
+                <dd>{org?.is_simulation ? <Badge tone="info">Simulation</Badge> : <Badge tone="info">Pilot</Badge>}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-ink/50">Locations</dt>
+                <dd>{locations.length}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-ink/50">Google Business Profile</dt>
                 <dd>
-                  <Badge tone="info">Pilot</Badge>
+                  {org?.is_simulation ? (
+                    <Badge tone="neutral">Not used</Badge>
+                  ) : org?.google_connected ? (
+                    <Badge tone="good" icon="check">Connected</Badge>
+                  ) : (
+                    <Badge tone="warning">Not connected</Badge>
+                  )}
                 </dd>
               </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-ink/50">Locations</dt>
-                <dd>{locations.length} of 10</dd>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-ink/50">AI drafting</dt>
+                <dd>{org?.ai_connected ? <Badge tone="good" icon="sparkle">AI model</Badge> : <Badge tone="neutral">Templates</Badge>}</dd>
               </div>
             </dl>
-            <div className="mt-5">
-              <div className="mb-2 flex justify-between text-sm">
-                <span className="text-ink/50">AI drafts this month</span>
-                <span className="tabular-nums">312 / 2,000</span>
-              </div>
-              <Meter value={15.6} label="AI drafts used this month" />
-            </div>
           </Panel>
 
           <Panel className="p-5 sm:p-6">
@@ -188,38 +227,27 @@ export function AccountView() {
         open={inviting}
         onClose={() => setInviting(false)}
         title="Invite a team member"
-        description="They get an email with a link to set their password."
+        description="Give a colleague access to your reviews and replies."
       >
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const email = String(new FormData(e.currentTarget).get("email"));
-            setInviting(false);
-            toast(`Invitation sent to ${email}`);
-          }}
-        >
-          <label className="block space-y-2">
-            <span className="block text-[15px] font-medium text-ink/90">Email</span>
-            <input name="email" type="email" required placeholder="name@company.com" className={INPUT} />
-          </label>
-          <div className="space-y-2">
-            <span className="block text-[15px] font-medium text-ink/90">Role</span>
-            <Select
-              label="Role"
-              value={inviteRole}
-              onChange={(v) => setInviteRole(v as Role)}
-              options={(Object.keys(ROLE) as Role[]).filter((r) => r !== "owner").map((r) => ({ value: r, label: `${r[0].toUpperCase() + r.slice(1)}: ${ROLE[r].hint}` }))}
-              className="w-full"
-            />
+        <div className="space-y-4 text-[15px] leading-relaxed text-ink/70">
+          <p>
+            Email invitations are coming soon. Until then, ask your teammate to sign up with their own email address, then contact us and we&apos;ll add them
+            to {org?.name ?? "your organization"} with the role you choose.
+          </p>
+          <ul className="space-y-2">
+            {(Object.keys(ROLE) as Role[])
+              .filter((r) => r !== "owner")
+              .map((r) => (
+                <li key={r} className="flex items-start gap-2 text-sm">
+                  <Badge tone={ROLE[r].tone}>{r[0].toUpperCase() + r.slice(1)}</Badge>
+                  <span className="pt-0.5 text-ink/55">{ROLE[r].hint}</span>
+                </li>
+              ))}
+          </ul>
+          <div className="flex justify-end pt-2">
+            <Button onClick={() => setInviting(false)}>Close</Button>
           </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button onClick={() => setInviting(false)}>Cancel</Button>
-            <Button type="submit" variant="primary" icon="mail">
-              Send invitation
-            </Button>
-          </div>
-        </form>
+        </div>
       </Modal>
     </div>
   );

@@ -14,3 +14,8 @@ __pycache__/
 # node
 node_modules/
 .next/
+
+# Review datasets used for simulation: never commit (third-party data, large files)
+backend/data/
+*.json.gz
+*.jsonl.gz

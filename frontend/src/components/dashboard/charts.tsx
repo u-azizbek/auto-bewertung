@@ -5,9 +5,9 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode }
 import { Icon } from "./icons";
 import { cx, Panel, PanelHeader } from "./ui";
 
-// Chart colors for the white card surface: blue leads, then amber, teal and rose, far apart
+// Chart colors for the white card surface: blue leads, then amber, teal and magenta, far apart
 // in hue and lightness so series stay distinct for colorblind readers; each clears 3:1 on white.
-export const SERIES = ["#2563eb", "#d97706", "#0d9488", "#db2777"];
+export const SERIES = ["#2563eb", "#d97706", "#0d9488", "#c026d3"];
 export const SENTIMENT_COLOR = { positive: "#16a34a", neutral: "#8592a6", negative: "#dc2626" } as const;
 export const ACCENT = "#2563eb";
 const SURFACE = "#ffffff";
