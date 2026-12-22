@@ -1,10 +1,12 @@
+import Link from "next/link";
+
 import { LoginLink, SignupLink } from "./login-link";
 import { Logo } from "./logo";
 
 export const NAV = [
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#features", label: "Features" },
-  { href: "#safety", label: "Safety" },
+  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#features", label: "Features" },
+  { href: "/#safety", label: "Safety" },
 ];
 
 export function SiteHeader() {
@@ -14,13 +16,13 @@ export function SiteHeader() {
         <Logo />
         <nav aria-label="Page sections" className="hidden gap-1 text-[15px] text-ink/70 md:flex">
           {NAV.map((item) => (
-            <a
+            <Link
               key={item.href}
               href={item.href}
               className="rounded-full px-4 py-2.5 transition hover:bg-ink/8 hover:text-ink"
             >
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
         <div className="flex items-center gap-2">

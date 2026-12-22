@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Logo } from "./logo";
 import { NAV } from "./site-header";
 
@@ -13,9 +15,9 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-1 text-[15px] text-ink/60">
           {NAV.map((item) => (
-            <a key={item.href} href={item.href} className="rounded-full px-3 py-2.5 hover:text-ink">
+            <Link key={item.href} href={item.href} className="rounded-full px-3 py-2.5 hover:text-ink">
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
       </div>
