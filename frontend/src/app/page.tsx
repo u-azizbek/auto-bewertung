@@ -1,5 +1,6 @@
 import { Backdrop } from "@/components/home/backdrop";
 import { CallToAction } from "@/components/home/call-to-action";
+import { Faq } from "@/components/home/faq";
 import { Features } from "@/components/home/features";
 import { Hero } from "@/components/home/hero";
 import { HowItWorks } from "@/components/home/how-it-works";
@@ -17,6 +18,7 @@ export default function HomePage() {
         <HowItWorks />
         <Features />
         <Safety />
+        <Faq />
         <CallToAction />
       </main>
       <SiteFooter />
