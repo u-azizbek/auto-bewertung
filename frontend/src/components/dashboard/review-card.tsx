@@ -216,6 +216,7 @@ function DraftEditor({ review }: { review: Review }) {
           <span className="text-[13px] text-ink/45">Your role can read drafts but not change them.</span>
         )}
         <div className="flex gap-2">
+          <CopyButton text={text} />
           {canEdit && changed && (
             <Button size="sm" disabled={busy !== null || !text.trim()} onClick={() => run("save", () => saveDraft(draft.id, text))}>
               {busy === "save" && <Spinner />}
@@ -314,6 +315,59 @@ function NoReply({ review }: { review: Review }) {
   );
 }
 
+/** Copies a reply to the clipboard, for pasting it somewhere else. */
+function CopyButton({ text }: { text: string }) {
+  const { toast } = useDashboard();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    const value = text.trim();
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(value);
+      ok = true;
+    } catch {
+      ok = copyWithSelection(value);
+    }
+    if (!ok) {
+      toast("Couldn't copy. Select the text and copy it by hand.", "error");
+      return;
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      disabled={!text.trim()}
+      onClick={copy}
+      aria-label={copied ? "Reply copied" : "Copy reply"}
+      title="Copy reply"
+    >
+      <Icon name={copied ? "check" : "copy"} className={cx("size-4", copied && "text-success")} />
+      <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+    </Button>
+  );
+}
+
+/** Fallback for browsers that refuse the Clipboard API: copy through a hidden text field. */
+function copyWithSelection(value: string) {
+  const field = document.createElement("textarea");
+  field.value = value;
+  field.setAttribute("readonly", "");
+  field.style.position = "fixed";
+  field.style.opacity = "0";
+  document.body.appendChild(field);
+  field.select();
+  try {
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+  }
+}
+
 function PublishedReply({ review }: { review: Review }) {
   const reply = review.reply;
   if (!reply) {
@@ -326,9 +380,12 @@ function PublishedReply({ review }: { review: Review }) {
           <Icon name="check" className="size-4" />
           Published reply
         </span>
-        <Badge tone={reply.source === "manual" ? "neutral" : "info"} icon={reply.source === "manual" ? "pencil" : "sparkle"}>
-          {SOURCE_LABEL[reply.source]}
-        </Badge>
+        <span className="flex items-center gap-1.5">
+          <Badge tone={reply.source === "manual" ? "neutral" : "info"} icon={reply.source === "manual" ? "pencil" : "sparkle"}>
+            {SOURCE_LABEL[reply.source]}
+          </Badge>
+          <CopyButton text={reply.text} />
+        </span>
       </div>
       <p className="rounded-2xl border border-ink/6 bg-ink/[0.03] px-4 py-3 text-[15px] leading-relaxed whitespace-pre-line text-ink/80">
         {reply.text}
