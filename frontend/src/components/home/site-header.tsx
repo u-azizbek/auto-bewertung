@@ -7,6 +7,7 @@ export const NAV = [
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#features", label: "Features" },
   { href: "/#safety", label: "Safety" },
+  { href: "/#faq", label: "FAQ" },
 ];
 
 export function SiteHeader() {
