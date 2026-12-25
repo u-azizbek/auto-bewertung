@@ -403,23 +403,56 @@ export function SearchInput({
   onChange,
   placeholder,
   className,
+  shortcut = false,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
   className?: string;
+  /** Press "/" anywhere on the page to jump into this field. */
+  shortcut?: boolean;
 }) {
+  const ref = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!shortcut) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
+      e.preventDefault();
+      ref.current?.focus();
+      ref.current?.select();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [shortcut]);
+
   return (
-    <span className={cx("relative inline-flex", className)}>
+    <span className={cx("group/search relative inline-flex", className)}>
       <Icon name="search" className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink/45" />
       <input
+        ref={ref}
         type="search"
         aria-label={placeholder}
+        aria-keyshortcuts={shortcut ? "/" : undefined}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && !value) e.currentTarget.blur();
+        }}
         placeholder={placeholder}
-        className={cx(INPUT, "h-10 rounded-full pl-10 text-sm")}
+        className={cx(INPUT, "h-10 rounded-full pl-10 text-sm", shortcut && "pr-10")}
       />
+      {shortcut && !value && (
+        <kbd
+          aria-hidden
+          title="Press / to search"
+          className="pointer-events-none absolute top-1/2 right-3 grid h-6 min-w-6 -translate-y-1/2 place-items-center rounded-md border border-ink/10 bg-ink/[0.04] px-1.5 font-mono text-xs text-ink/50 group-focus-within/search:hidden"
+        >
+          /
+        </kbd>
+      )}
     </span>
   );
 }
