@@ -133,7 +133,7 @@ export function InboxView() {
       />
 
       <Panel className="flex flex-wrap items-center gap-2 p-3">
-        <SearchInput value={query} onChange={resetPaging(setQuery)} placeholder="Search reviews or names" className="min-w-60 flex-1" />
+        <SearchInput value={query} onChange={resetPaging(setQuery)} placeholder="Search reviews or names" className="min-w-60 flex-1" shortcut />
         <Select
           label="Rating"
           icon="star"
