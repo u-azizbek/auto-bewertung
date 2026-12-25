@@ -1,3 +1,4 @@
+import { BackToTop } from "@/components/home/back-to-top";
 import { Backdrop } from "@/components/home/backdrop";
 import { CallToAction } from "@/components/home/call-to-action";
 import { Faq } from "@/components/home/faq";
@@ -22,6 +23,7 @@ export default function HomePage() {
         <CallToAction />
       </main>
       <SiteFooter />
+      <BackToTop />
     </div>
   );
 }
