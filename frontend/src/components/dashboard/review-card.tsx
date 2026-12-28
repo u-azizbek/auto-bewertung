@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import type { Review } from "@/lib/dashboard-api";
 import { formatDate, formatTime, languageName, relativeTime, wordCount } from "@/lib/format";
@@ -135,12 +135,18 @@ function ReplyTextarea({
   onChange,
   placeholder,
   readOnly,
+  onSubmit,
+  submitLabel,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
   readOnly?: boolean;
+  /** Runs on ⌘/Ctrl + Enter. Leave out where the reader can't publish. */
+  onSubmit?: () => void;
+  submitLabel?: string;
 }) {
+  const canSubmit = !!onSubmit && !readOnly;
   return (
     <div className="well rounded-2xl focus-within:border-brand/50 focus-within:ring-4 focus-within:ring-brand/12">
       <textarea
@@ -148,6 +154,12 @@ function ReplyTextarea({
         value={value}
         readOnly={readOnly}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (!canSubmit || e.key !== "Enter" || !(e.metaKey || e.ctrlKey) || e.nativeEvent.isComposing) return;
+          e.preventDefault();
+          onSubmit();
+        }}
+        aria-keyshortcuts={canSubmit ? "Meta+Enter Control+Enter" : undefined}
         placeholder={placeholder}
         rows={6}
         maxLength={4096}
@@ -155,10 +167,32 @@ function ReplyTextarea({
       />
       <div className="flex items-center justify-between border-t border-ink/6 px-4 py-2 text-[12px] text-ink/40">
         <span>{wordCount(value)} words</span>
-        <span>{value.length} / 4096</span>
+        <span className="flex items-center gap-3">
+          {canSubmit && (
+            <span className="hidden items-center gap-1 sm:flex">
+              <kbd className="rounded border border-ink/12 bg-surface px-1 font-sans text-[11px] text-ink/50">
+                <ModKey />
+              </kbd>
+              <kbd className="rounded border border-ink/12 bg-surface px-1 font-sans text-[11px] text-ink/50">Enter</kbd>
+              <span>{submitLabel ?? "to publish"}</span>
+            </span>
+          )}
+          <span>{value.length} / 4096</span>
+        </span>
       </div>
     </div>
   );
+}
+
+/** Shows ⌘ on Apple devices and Ctrl elsewhere (Ctrl during server render). */
+const noopSubscribe = () => () => {};
+function ModKey() {
+  const mac = useSyncExternalStore(
+    noopSubscribe,
+    () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent),
+    () => false,
+  );
+  return <>{mac ? "⌘" : "Ctrl"}</>;
 }
 
 type Busy = "regen" | "publish" | "save" | "skip" | null;
@@ -175,6 +209,10 @@ function DraftEditor({ review }: { review: Review }) {
     setBusy(kind);
     const ok = await fn();
     if (!ok) setBusy(null);
+  };
+  const publish = () => {
+    if (busy !== null || !text.trim()) return;
+    run("publish", () => approve(draft.id, text));
   };
 
   return (
@@ -195,7 +233,12 @@ function DraftEditor({ review }: { review: Review }) {
           <Badge tone={conf.tone}>{conf.label}</Badge>
         </span>
       </div>
-      <ReplyTextarea value={text} onChange={setText} readOnly={!canEdit} />
+      <ReplyTextarea
+        value={text}
+        onChange={setText}
+        readOnly={!canEdit}
+        onSubmit={canPublish ? () => publish() : undefined}
+      />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
         {canEdit ? (
           <div className="flex flex-wrap gap-1">
@@ -224,7 +267,7 @@ function DraftEditor({ review }: { review: Review }) {
             </Button>
           )}
           {canPublish && (
-            <Button variant="primary" size="sm" disabled={busy !== null || !text.trim()} onClick={() => run("publish", () => approve(draft.id, text))}>
+            <Button variant="primary" size="sm" disabled={busy !== null || !text.trim()} onClick={publish}>
               {busy === "publish" ? <Spinner /> : <Icon name="check" className="size-4" />}
               Approve &amp; publish
             </Button>
@@ -246,6 +289,10 @@ function ManualReply({ review }: { review: Review }) {
     const ok = await fn();
     if (!ok) setBusy(null);
   };
+  const publish = () => {
+    if (busy !== null || !text.trim()) return;
+    run("publish", () => replyManually(review.id, text));
+  };
 
   return (
     <div className="flex h-full flex-col gap-3">
@@ -262,6 +309,7 @@ function ManualReply({ review }: { review: Review }) {
         value={text}
         onChange={setText}
         readOnly={!canPublish}
+        onSubmit={canPublish ? publish : undefined}
         placeholder={canPublish ? `Write your reply to ${review.author.split(" ")[0]}…` : "Only owners and managers can publish replies."}
       />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -279,7 +327,7 @@ function ManualReply({ review }: { review: Review }) {
           </div>
         )}
         {canPublish && (
-          <Button variant="primary" size="sm" disabled={busy !== null || !text.trim()} onClick={() => run("publish", () => replyManually(review.id, text))}>
+          <Button variant="primary" size="sm" disabled={busy !== null || !text.trim()} onClick={publish}>
             {busy === "publish" ? <Spinner /> : <Icon name="check" className="size-4" />}
             Publish reply
           </Button>
