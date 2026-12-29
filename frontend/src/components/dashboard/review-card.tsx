@@ -3,10 +3,11 @@
 import { useState, useSyncExternalStore } from "react";
 
 import type { Review } from "@/lib/dashboard-api";
-import { formatDate, formatTime, languageName, relativeTime, wordCount } from "@/lib/format";
+import { languageName, wordCount } from "@/lib/format";
 
 import { Icon, Stars } from "./icons";
 import { CONFIDENCE, SentimentBadge, StatusBadge } from "./review-bits";
+import { RelativeTime } from "./relative-time";
 import { locationName, useDashboard } from "./store";
 import { Avatar, Badge, Button, cx, Panel, Spinner } from "./ui";
 
@@ -50,9 +51,9 @@ export function ReviewCard({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="font-medium">{review.author}</span>
-              <span title={`${formatDate(review.createdAt, true)}, ${formatTime(review.createdAt)}`} className="flex items-center gap-1 text-[13px] text-ink/45">
+              <span className="flex items-center gap-1 text-[13px] text-ink/45">
                 <Icon name="clock" className="size-3.5" />
-                {relativeTime(review.createdAt)}
+                <RelativeTime at={review.createdAt} />
               </span>
             </div>
             <p className="flex items-center gap-1 text-[13px] text-ink/45">
@@ -439,7 +440,7 @@ function PublishedReply({ review }: { review: Review }) {
         {reply.text}
       </p>
       <p className="mt-auto text-[13px] text-ink/40">
-        By {reply.by} · {relativeTime(reply.at)} · replied {formatReplyDelay(reply.at - review.createdAt)} after the review
+        By {reply.by} · <RelativeTime at={reply.at} /> · replied {formatReplyDelay(reply.at - review.createdAt)} after the review
       </p>
     </div>
   );

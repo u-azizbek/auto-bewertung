@@ -5,9 +5,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/home/logo";
-import { relativeTime } from "@/lib/format";
 
 import { Icon, type IconName } from "./icons";
+import { RelativeTime } from "./relative-time";
 import { locationName, useDashboard } from "./store";
 import { ShortcutsHelp } from "./shortcuts-help";
 import { TabTitleCount } from "./tab-title-count";
@@ -402,7 +402,7 @@ function NotificationBell() {
                   </span>
                   <span className="min-w-0 flex-1 text-sm leading-snug">
                     <span className={cx("block", a.read ? "text-ink/70" : "font-medium")}>{a.title}</span>
-                    <span className="text-[12px] text-ink/40">{relativeTime(a.created_at)}</span>
+                    <RelativeTime at={a.created_at} className="text-[12px] text-ink/40" />
                   </span>
                   {!a.read && <span aria-label="Unread" className="mt-1.5 size-2 shrink-0 rounded-full bg-action" />}
                 </Link>

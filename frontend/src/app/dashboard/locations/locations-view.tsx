@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Icon, Stars } from "@/components/dashboard/icons";
+import { RelativeTime } from "@/components/dashboard/relative-time";
 import { useDashboard } from "@/components/dashboard/store";
 import { Badge, Button, cx, EmptyState, INPUT, Modal, PageHeader, Panel, Select, Toggle } from "@/components/dashboard/ui";
 import { PERSONA_LABEL, type LocationStats, type PersonaKey } from "@/lib/dashboard-api";
-import { formatNumber, relativeTime } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 
 export function LocationsView() {
   const router = useRouter();
@@ -150,7 +151,7 @@ export function LocationsView() {
               <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
                 <span className="flex items-center gap-1.5 text-[13px] text-ink/40">
                   <Icon name="refresh" className="size-3.5" />
-                  {simulation ? "Loaded from the review dataset" : l.last_synced_at ? `Last synced ${relativeTime(l.last_synced_at)}` : "Not synced yet"}
+                  {simulation ? "Loaded from the review dataset" : l.last_synced_at ? <>Last synced <RelativeTime at={l.last_synced_at} /></> : "Not synced yet"}
                 </span>
                 <div className="flex gap-2">
                   {canPublish && (
