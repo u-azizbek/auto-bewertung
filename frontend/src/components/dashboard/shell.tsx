@@ -9,6 +9,7 @@ import { relativeTime } from "@/lib/format";
 
 import { Icon, type IconName } from "./icons";
 import { locationName, useDashboard } from "./store";
+import { TabTitleCount } from "./tab-title-count";
 import { Avatar, Button, ButtonLink, CountPill, cx, Spinner } from "./ui";
 
 interface NavItem {
@@ -100,6 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-16 sm:px-6 lg:px-8">{children}</main>
       </div>
       <Toaster />
+      <TabTitleCount />
     </div>
   );
 }
