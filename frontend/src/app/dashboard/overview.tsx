@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { BarList, ChartCard, ColumnChart, Legend, SegmentedBar, SENTIMENT_COLOR, Sparkline } from "@/components/dashboard/charts";
 import { Icon, Stars } from "@/components/dashboard/icons";
 import { SentimentBadge, StatusBadge } from "@/components/dashboard/review-bits";
+import { RelativeTime } from "@/components/dashboard/relative-time";
 import { locationName, useApi, useDashboard } from "@/components/dashboard/store";
 import {
   Avatar,
@@ -24,7 +25,7 @@ import {
   StatTile,
 } from "@/components/dashboard/ui";
 import { toReview, type Overview as OverviewData, type PhraseCount, type ReviewPage, type Summary } from "@/lib/dashboard-api";
-import { bucketLabel, formatHours, formatNumber, pct, RANGES, relativeTime, type RangeKey } from "@/lib/format";
+import { bucketLabel, formatHours, formatNumber, pct, RANGES, type RangeKey } from "@/lib/format";
 
 const SENTIMENT_SERIES = [
   { name: "Positive", color: SENTIMENT_COLOR.positive },
@@ -414,7 +415,7 @@ function LatestFeedback() {
                   <Stars value={r.rating} className="size-3.5" />
                 </div>
                 <p className="text-[13px] text-ink/45">
-                  {locationName(locations, r.locationId)} · {relativeTime(r.createdAt)}
+                  {locationName(locations, r.locationId)} · <RelativeTime at={r.createdAt} />
                 </p>
                 <p className="mt-2 line-clamp-2 text-[15px] leading-relaxed text-ink/80">{r.translation ?? r.text}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">

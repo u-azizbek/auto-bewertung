@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Icon, Stars } from "@/components/dashboard/icons";
+import { RelativeTime } from "@/components/dashboard/relative-time";
 import { CONFIDENCE } from "@/components/dashboard/review-bits";
 import { ReviewCard } from "@/components/dashboard/review-card";
 import { locationName, useApi, useDashboard } from "@/components/dashboard/store";
 import { Avatar, Badge, Button, ButtonLink, cx, EmptyState, ErrorNote, LoadingBlocks, Modal, PageHeader, Panel } from "@/components/dashboard/ui";
 import { toReview, type ReviewPage } from "@/lib/dashboard-api";
-import { relativeTime } from "@/lib/format";
 
 export function ApprovalsView() {
   const { locations, locationId, approveMany, orgId, scope, canPublish } = useDashboard();
@@ -132,7 +132,7 @@ export function ApprovalsView() {
                           <Stars value={d.rating} className="size-3" />
                         </span>
                         <span className="block truncate text-[12px] text-ink/45">
-                          {locationName(locations, d.locationId)} · {relativeTime(d.createdAt)}
+                          {locationName(locations, d.locationId)} · <RelativeTime at={d.createdAt} />
                         </span>
                         <span className="mt-1 line-clamp-2 text-[13px] leading-snug text-ink/65">{d.translation ?? d.text}</span>
                         <span className="mt-1.5 flex gap-1.5">

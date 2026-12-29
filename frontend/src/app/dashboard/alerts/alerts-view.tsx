@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Icon } from "@/components/dashboard/icons";
+import { RelativeTime } from "@/components/dashboard/relative-time";
 import { locationName, useDashboard } from "@/components/dashboard/store";
 import { Badge, Button, cx, EmptyState, PageHeader, Panel, PanelHeader, Segmented, Toggle, type BadgeTone } from "@/components/dashboard/ui";
 import type { AlertKind, AlertRules } from "@/lib/dashboard-api";
-import { relativeTime } from "@/lib/format";
 
 const KIND: Record<AlertKind, { label: string; tone: BadgeTone; icon: "alert" | "info" | "check"; ring: string }> = {
   critical: { label: "Urgent", tone: "critical", icon: "alert", ring: "bg-error/12 text-error" },
@@ -85,7 +85,7 @@ export function AlertsView() {
                         <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-ink/40">
                           <Badge tone={k.tone}>{k.label}</Badge>
                           {a.location_id && <span>{locationName(locations, a.location_id)} ·</span>}
-                          <span>{relativeTime(a.created_at)}</span>
+                          <RelativeTime at={a.created_at} />
                         </div>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-2">
