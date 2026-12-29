@@ -9,6 +9,7 @@ import { relativeTime } from "@/lib/format";
 
 import { Icon, type IconName } from "./icons";
 import { locationName, useDashboard } from "./store";
+import { ShortcutsHelp } from "./shortcuts-help";
 import { TabTitleCount } from "./tab-title-count";
 import { Avatar, Button, ButtonLink, CountPill, cx, Spinner } from "./ui";
 
@@ -271,6 +272,7 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
               Add location
             </ButtonLink>
           </span>
+          <ShortcutsHelp />
           <NotificationBell />
         </div>
       </div>
