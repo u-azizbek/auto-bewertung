@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import type { Review } from "@/lib/dashboard-api";
 import { languageName, wordCount } from "@/lib/format";
@@ -196,6 +196,22 @@ function ModKey() {
   return <>{mac ? "⌘" : "Ctrl"}</>;
 }
 
+/**
+ * While a reply has unsaved text, asks the browser to confirm before the tab
+ * is closed or reloaded, so a half-written reply isn't lost by accident.
+ */
+function useWarnBeforeLeaving(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = ""; // older browsers need this to show the prompt
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [active]);
+}
+
 type Busy = "regen" | "publish" | "save" | "skip" | null;
 
 function DraftEditor({ review }: { review: Review }) {
@@ -204,6 +220,7 @@ function DraftEditor({ review }: { review: Review }) {
   const [text, setText] = useState(draft.text);
   const [busy, setBusy] = useState<Busy>(null);
   const changed = text.trim() !== draft.text.trim();
+  useWarnBeforeLeaving(canEdit && changed && busy === null);
   const edited = text.trim() !== draft.generated.trim();
   const conf = CONFIDENCE[draft.confidence];
   const run = async (kind: Busy, fn: () => Promise<boolean>) => {
@@ -283,6 +300,7 @@ function ManualReply({ review }: { review: Review }) {
   const { replyManually, regenerate, skip, canEdit, canPublish } = useDashboard();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<Busy>(null);
+  useWarnBeforeLeaving(canPublish && text.trim() !== "" && busy === null);
   const reason = review.routeReason ?? "Needs a person";
   const aiAllowed = reason !== "Mentions legal action";
   const run = async (kind: Busy, fn: () => Promise<boolean>) => {
